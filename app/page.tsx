@@ -1,3 +1,4 @@
+import GoalCalculator from './goal-calculator';
 export default function Home() {
   return (
     <main>
@@ -11,6 +12,7 @@ export default function Home() {
           <p>Cette première version pose le socle technique. L’inscription, l’éditeur et la sauvegarde du manuscrit seront disponibles dans un prochain incrément.</p>
         </aside>
       </section>
+      <GoalCalculator />
       <footer>L’Atelier by Editheos</footer>
     </main>
   );

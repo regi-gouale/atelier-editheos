@@ -6,7 +6,7 @@ Socle Next.js et page d’accueil en français. Dépendances mises à jour vers 
 
 ## Démarrage local
 
-Node.js 22 recommandé.
+Node.js 24 et Go >= 1.24 requis pour les commandes ci-dessous (Go sur PATH ou TURBOPACK_GO).
 
 ```sh
 npm ci
@@ -53,7 +53,20 @@ projection des événements conservés, série sur calendrier, objectif quotidie
 vérification du quota manuscrit. `npm test` exécute six tests, dont le corpus E10
 v0.8 complet. Voir [le rapport et ses limites](docs/progress-validation.md).
 
-Ces fonctions ne sont pas encore raccordées à une API, à Better Auth ou à D1.
+Le calcul quotidien dispose désormais d’une route Go équivalente testée en parité.
+Les autres fonctions ne sont pas raccordées à une API, à Better Auth ou à D1.
 La projection déduplique des événements déjà confirmés ; elle ne remplace pas
 l’idempotence transactionnelle des mutations. Les scripts Worker et migrations
 restent à construire. Les dépendances ne changent pas dans cet incrément.
+
+## Route Go et calculateur d’objectif
+
+La page d’accueil appelle maintenant `POST /api/daily-goal`, route Go expérimentale
+sans stockage. Installer **Go >= 1.24** sur PATH (ou `TURBOPACK_GO`) pour `npm run dev`
+et `npm run build`. Version vérifiée : Go 1.27.5. Turbopack est requis et utilisé par
+défaut ; `npm start` exécute le binaire compilé sans compilateur Go.
+
+Voir [les commandes, preuves et limites](docs/go-routes-validation.md), notamment
+les tests HTTP en développement/production et navigateur. Le nombre de jours
+programmés est saisi manuellement, hors repos ; le calendrier serveur reste à
+raccorder. La compatibilité d’un adaptateur Vercel n’est pas encore validée.
