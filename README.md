@@ -2,7 +2,7 @@
 
 ## État réel de cette première publication
 
-Socle Next.js et page d’accueil en français. Dépendances mises à jour vers les versions stables publiées sur npm, avec versions exactes et verrouillage reproductible. Cette publication n’est pas la livraison P1 : compte, Worker/D1, migrations, éditeur, sauvegarde durable et workflow éditorial restent à implémenter. Aucun déploiement public effectué.
+Socle Next.js et page d’accueil en français. Dépendances mises à jour vers les versions stables publiées sur npm, avec versions exactes et verrouillage reproductible. Cette publication n’est pas la livraison P1 : un module de sauvegarde et sa migration D1 sont maintenant testés localement, mais compte, API Worker, éditeur connecté et workflow éditorial restent à implémenter. Aucun déploiement public effectué.
 
 ## Démarrage local
 
@@ -21,7 +21,7 @@ npm run typecheck
 npm start
 ```
 
-Les commandes `worker`, `db:migrate` et `test:e2e` sont des réservations du manifeste initial ; leurs configurations et suites ne sont pas encore livrées. Better Auth, Kysely et Zod sont installés mais pas encore intégrés.
+La commande `db:migrate` applique désormais la migration sur D1 local. Les commandes `worker` et `test:e2e` restent des réservations : aucun Worker HTTP métier ni configuration Playwright générale livré. Better Auth et Kysely restent à intégrer ; Zod valide les commandes internes de sauvegarde.
 
 ## Suite du développement autorisé
 
@@ -50,14 +50,13 @@ Pour chaque nouvelle dépendance ou mise à jour, consulter la version stable su
 
 `src/domain/progress.ts` contient les fonctions pures de qualification de l’activité,
 projection des événements conservés, série sur calendrier, objectif quotidien et
-vérification du quota manuscrit. `npm test` exécute six tests, dont le corpus E10
+vérification du quota manuscrit. `npm test` inclut six tests métier, dont le corpus E10
 v0.8 complet. Voir [le rapport et ses limites](docs/progress-validation.md).
 
 Le calcul quotidien dispose désormais d’une route Go équivalente testée en parité.
 Les autres fonctions ne sont pas raccordées à une API, à Better Auth ou à D1.
 La projection déduplique des événements déjà confirmés ; elle ne remplace pas
-l’idempotence transactionnelle des mutations. Les scripts Worker et migrations
-restent à construire. Les dépendances ne changent pas dans cet incrément.
+l’idempotence transactionnelle des mutations. Le Worker HTTP reste à construire ; la migration de stockage est disponible ci-dessous. Les dépendances ne changent pas dans cet incrément.
 
 ## Route Go et calculateur d’objectif
 
@@ -70,3 +69,20 @@ Voir [les commandes, preuves et limites](docs/go-routes-validation.md), notammen
 les tests HTTP en développement/production et navigateur. Le nombre de jours
 programmés est saisi manuellement, hors repos ; le calendrier serveur reste à
 raccorder. La compatibilité d’un adaptateur Vercel n’est pas encore validée.
+
+## Sauvegarde transactionnelle D1 — incrément interne
+
+`src/server/manuscript.ts` et `migrations/0001_manuscript.sql` fournissent une
+sauvegarde de texte simple avec révisions, reçu idempotent, contrôle du propriétaire,
+quota par espace, journal d’activité et boîte de sortie dans une transaction.
+Aucun endpoint n’expose encore ce module ; l’identité devra venir de Better Auth.
+
+```sh
+npm run db:migrate  # D1 local uniquement
+npm test           # 6 tests métier + 10 tests sur le moteur D1 local
+```
+
+Les tests créent des données fictives et une base temporaire, puis vérifient aussi
+un arrêt/redémarrage du moteur. Une socket locale doit être autorisée.
+`wrangler.jsonc` utilise un identifiant fictif : aucune base distante créée.
+Voir [la portée exacte et les scénarios](docs/manuscript-validation.md).
