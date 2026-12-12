@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import ProjectTitle from './project-title';
+import ProjectProfileForm from './project-profile';
 type Project = { spaceId: string; title: string; timeZone: string };
 type Command = { mutationId: string; title: string; timeZone: string };
 export default function Projects({ userId }: { userId: string }) {
@@ -63,6 +64,7 @@ export default function Projects({ userId }: { userId: string }) {
     <ul>{projects.map(project => <li key={project.spaceId}>
       <strong>{project.title || 'Livre sans titre'}</strong> — {project.timeZone}
       <ProjectTitle userId={userId} spaceId={project.spaceId} onSaved={refresh} />
+      <ProjectProfileForm userId={userId} spaceId={project.spaceId} />
     </li>)}</ul>
     <h3>Créer un projet</h3>
     <p>Le titre est facultatif pour ce brouillon. Utilisez des données fictives.</p>
@@ -72,6 +74,6 @@ export default function Projects({ userId }: { userId: string }) {
       <label>Fuseau horaire<input value={timeZone} onChange={event => setTimeZone(event.target.value)} required maxLength={100} disabled={busy || !!pending} /></label>
       <button disabled={busy || !ready} type="submit">{busy ? 'Enregistrement…' : pending ? 'Reprendre la création' : 'Créer mon projet'}</button>
     </form>
-    <p>Le profil enrichi et l’écriture des chapitres seront disponibles dans un prochain incrément.</p>
+    <p>L’écriture des chapitres sera disponible dans un prochain incrément.</p>
   </div>;
 }

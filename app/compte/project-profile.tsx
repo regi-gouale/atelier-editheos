@@ -1,0 +1,140 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { z } from 'zod';
+import { emptyProfile, profileSchema, type ProjectProfile } from '../../src/domain/project-profile';
+// Recovery accepts structurally valid drafts even when they exceed server limits.
+const draftSchema = z.custom<ProjectProfile>(value => {
+  if (!value || typeof value !== 'object') return false;
+  const record = value as Record<string, unknown>;
+  return Object.keys(record).length === Object.keys(emptyProfile).length &&
+    Object.keys(emptyProfile).every(name => name === 'targetWords' || name === 'desiredPages'
+      ? record[name] === null || (typeof record[name] === 'number' && Number.isFinite(record[name]))
+      : typeof record[name] === 'string');
+});
+const recoverySchema = z.object({
+  profile: draftSchema, revision: z.number().int().nonnegative().nullable(),
+  mutationId: z.string().uuid().nullable(),
+}).strict().refine(value => !value.mutationId || value.revision !== null);
+type Recovery = z.infer<typeof recoverySchema>;
+const fields = [
+  ['subtitle', 'Sous-titre'], ['genreCode', 'Genre'], ['genrePrecision', 'Précision du genre'],
+  ['subject', 'Sujet du livre'], ['summary', 'Résumé'], ['targetReader', 'Lecteur cible'],
+  ['problem', 'Problème du lecteur'], ['transformation', 'Transformation souhaitée'],
+  ['message', 'Message essentiel'], ['tone', 'Ton'], ['style', 'Style'], ['format', 'Format souhaité'],
+] as const;
+const words = (value: string) => value.match(/\S+/gu)?.length ?? 0;
+export default function ProjectProfileForm({ userId, spaceId }: { userId: string; spaceId: string }) {
+  const key = `atelier.project-profile.${userId}.${spaceId}`;
+  const url = `/api/v1/projects/${spaceId}`;
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState<Recovery>({ profile: emptyProfile, revision: null, mutationId: null });
+  const [current, setCurrent] = useState<{ profile: ProjectProfile; bookRevision: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const lock = useRef(false);
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(key);
+      if (saved) {
+        setDraft(recoverySchema.parse(JSON.parse(saved))); setOpen(true);
+        setMessage('Saisie récupérée dans cet onglet. Vérifiez ou reprenez votre enregistrement.');
+      }
+    } catch { setMessage('Copie de reprise illisible ou stockage indisponible.'); setOpen(true); }
+  }, [key]);
+  function remember(next: Recovery) {
+    sessionStorage.setItem(key, JSON.stringify(next));
+    setDraft(next);
+  }
+  function edit(name: keyof ProjectProfile, value: string | number | null) {
+    const next = { ...draft, profile: { ...draft.profile, [name]: value } };
+    setDraft(next);
+    try { remember(next); setMessage('Modifications dans cet onglet, non enregistrées sur le serveur.'); }
+    catch { setMessage('Copie locale indisponible. Exportez votre saisie avant de quitter.'); }
+  }
+  async function load(compare = false) {
+    if (lock.current) return;
+    lock.current = true; setBusy(true); setOpen(true);
+    try {
+      const response = await fetch(url, { cache: 'no-store' });
+      if (!response.ok) throw new Error();
+      const project = await response.json();
+      const profile = profileSchema.parse(project.profile);
+      if (compare) {
+        setCurrent({ profile, bookRevision: project.bookRevision });
+        setMessage('Comparez la version serveur à votre saisie avant de choisir.');
+      } else {
+        setDraft({ profile, revision: project.bookRevision, mutationId: null });
+        setMessage('Profil chargé. Tous les champs peuvent rester vides dans ce brouillon.');
+      }
+    } catch { setMessage('Profil indisponible. Vérifiez votre session puis réessayez.'); }
+    finally { lock.current = false; setBusy(false); }
+  }
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (lock.current || draft.revision === null) return;
+    const parsed = profileSchema.safeParse(draft.profile);
+    if (!parsed.success) { setMessage('Valeur invalide ou limite technique dépassée. Votre saisie est conservée ; exportez-la si nécessaire.'); return; }
+    lock.current = true; setBusy(true); setCurrent(null);
+    const next = { ...draft, mutationId: draft.mutationId ?? crypto.randomUUID() };
+    try {
+      remember(next);
+      const response = await fetch(`${url}/profile`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mutationId: next.mutationId, expectedRevision: next.revision, profile: next.profile }) });
+      if (!response.ok) {
+        if ([400, 409, 412, 413].includes(response.status)) {
+          remember({ ...next, revision: null, mutationId: null });
+          setMessage(response.status === 412 ? 'Le projet a changé. Votre saisie est conservée. Comparez les versions.' : 'Enregistrement refusé. Votre saisie est conservée. Vérifiez les valeurs et comparez la version serveur.');
+        } else setMessage(response.status === 401 ? 'Session expirée. Reconnectez-vous pour reprendre.' : 'Enregistrement non confirmé. Reprenez la même demande.');
+        return;
+      }
+      // A replay receipt may be older than the current project: keep its revision for concurrency checks.
+      const receipt = await response.json();
+      sessionStorage.removeItem(key);
+      setDraft({ profile: next.profile, revision: receipt.bookRevision, mutationId: null });
+      setMessage('Profil enregistré sur le serveur.');
+    } catch { setMessage('Enregistrement non confirmé. Reprenez la même demande ; votre saisie est conservée.'); }
+    finally { lock.current = false; setBusy(false); }
+  }
+  function choose(useServer: boolean) {
+    if (!current) return;
+    try {
+      remember({ profile: useServer ? current.profile : draft.profile, revision: current.bookRevision, mutationId: null });
+      setCurrent(null); setMessage('Choix conservé dans cet onglet. Enregistrez pour confirmer sur le serveur.');
+    } catch { setMessage('Stockage indisponible. Exportez votre saisie.'); }
+  }
+  function download() {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(draft.profile, null, 2)], { type: 'application/json' }));
+    link.download = 'mon-livre-brouillon.json'; link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+  if (!open) return <button type="button" onClick={() => load()}>Mon livre</button>;
+  return <form className="project-profile" onSubmit={save} aria-label="Mon livre">
+    <h3>Mon livre</h3>
+    <p>Brouillon : aucun champ obligatoire. La copie de cet onglet ne remplace pas l’enregistrement serveur. Exportez-la avant de fermer l’onglet.</p>
+    <p>Le sujet et le lecteur cible ne consomment pas le quota du manuscrit. La candidature sera proposée ultérieurement.</p>
+    <fieldset disabled={busy || !!draft.mutationId}>
+      <legend>Votre projet</legend>
+      {fields.map(([name, label]) => <label key={name}>{label}
+        <textarea aria-label={label} aria-describedby={name === 'subject' || name === 'targetReader' ? `${spaceId}-${name}-count` : undefined} rows={name === 'subject' || name === 'targetReader' ? 5 : 2} value={draft.profile[name]} onChange={event => edit(name, event.target.value)} />
+        {(name === 'subject' || name === 'targetReader') && <span id={`${spaceId}-${name}-count`}>{words(draft.profile[name])} / {name === 'subject' ? 2000 : 1000} mots — repère de candidature ; dépassement conservé dans le brouillon.</span>}
+      </label>)}
+      <p>Genre libre provisoire ; aucune classification automatique. Ancien genre conservé : {draft.profile.legacyGenre || 'aucun'}.</p>
+      <label>Objectif personnel en mots<input type="number" min="0" step="1" max={Number.MAX_SAFE_INTEGER} value={draft.profile.targetWords ?? ''} onChange={event => edit('targetWords', event.target.value === '' ? null : Number(event.target.value))} /></label>
+      <p>Vide ou zéro : objectif non défini. Cet objectif ne change pas le quota.</p>
+      <label>Pages souhaitées<input type="number" min="0" step="1" max={Number.MAX_SAFE_INTEGER} value={draft.profile.desiredPages ?? ''} onChange={event => edit('desiredPages', event.target.value === '' ? null : Number(event.target.value))} /></label>
+      <label>Date cible<input type="date" value={draft.profile.targetDate} onChange={event => edit('targetDate', event.target.value)} /></label>
+    </fieldset>
+    <p role="status">{message}</p>
+    <button type="submit" disabled={busy || draft.revision === null}>{draft.mutationId ? 'Reprendre le profil' : 'Enregistrer mon livre'}</button>
+    <button type="button" onClick={download}>Exporter ma saisie</button>
+    {!draft.mutationId && <button type="button" disabled={busy} onClick={() => load(true)}>Comparer la version serveur</button>}
+    {current && <div>
+      <h4>Version serveur à comparer</h4>
+      <dl>{fields.map(([name, label]) => <div key={name}><dt>{label}</dt><dd>{current.profile[name] || 'Non renseigné'}</dd></div>)}</dl>
+      <p>Version du genre : {current.profile.genreVersion || 'non définie'} · Ancien genre : {current.profile.legacyGenre || 'aucun'}</p>
+      <p>Objectif : {current.profile.targetWords ?? 'non défini'} mots · Pages : {current.profile.desiredPages ?? 'non définies'} · Date : {current.profile.targetDate || 'non définie'}</p>
+      <button type="button" onClick={() => choose(false)}>Conserver ma saisie sur cette version</button>
+      <button type="button" onClick={() => choose(true)}>Utiliser le profil serveur</button>
+    </div>}
+  </form>;
+}

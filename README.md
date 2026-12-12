@@ -135,3 +135,16 @@ corps et identifiant après une réponse perdue ; une réponse 412 impose une re
 et une résolution explicite du conflit. Le titre vide reste un brouillon valide.
 Le formulaire de renommage reste à connecter. Voir
 [preuves et limites](docs/project-title-validation.md).
+
+### Mon livre
+
+Depuis `/compte`, ouvrir « Mon livre » sur un projet. Enregistrement explicite du
+profil complet, champs facultatifs pour le brouillon, compteurs sujet/lecteur,
+objectif personnel séparé du quota. En cas de conflit, comparer les versions et
+choisir explicitement avant un nouvel enregistrement. La copie de reprise reste
+limitée à l’onglet ; exporter le JSON avant fermeture si la sauvegarde serveur
+n’est pas confirmée. Aucune soumission de candidature dans cet incrément.
+
+Parcours local : `node scripts/test-profile-browser.mjs`, avec Chromium installé
+et les serveurs Next.js et Worker démarrés selon les commandes ci-dessus.
+Voir `docs/project-profile-ui-validation.md` pour les preuves et limites.

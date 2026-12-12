@@ -26,3 +26,8 @@ footer { margin-top: 40px; }
 .account-modes { display: flex; flex-wrap: wrap; gap: 12px; }
 .account-modes [aria-pressed="true"] { background: #355542; color: white; }
 :focus-visible { outline: 3px solid #9d7421; outline-offset: 3px; }
+.project-profile fieldset { min-width: 0; margin: 20px 0; padding: 12px; border: 1px solid #87978b; }
+.project-profile textarea { width: 100%; min-width: 0; resize: vertical; padding: 10px; font: inherit; border: 1px solid #87978b; border-radius: 6px; }
+.project-profile label span { font-size: .85rem; line-height: 1.5; }
+.project-profile dd { margin: 8px 0 20px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.project-profile button { margin-right: 8px; max-width: 100%; }
