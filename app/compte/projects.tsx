@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import ProjectTitle from './project-title';
 type Project = { spaceId: string; title: string; timeZone: string };
 type Command = { mutationId: string; title: string; timeZone: string };
 export default function Projects({ userId }: { userId: string }) {
@@ -61,6 +62,7 @@ export default function Projects({ userId }: { userId: string }) {
     <button disabled={busy} onClick={() => refresh().then(() => setMessage('Liste actualisée.')).catch(error => setMessage(error.message))}>Actualiser la liste</button>
     <ul>{projects.map(project => <li key={project.spaceId}>
       <strong>{project.title || 'Livre sans titre'}</strong> — {project.timeZone}
+      <ProjectTitle userId={userId} spaceId={project.spaceId} onSaved={refresh} />
     </li>)}</ul>
     <h3>Créer un projet</h3>
     <p>Le titre est facultatif pour ce brouillon. Utilisez des données fictives.</p>

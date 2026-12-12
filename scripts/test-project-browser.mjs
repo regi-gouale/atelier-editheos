@@ -1,4 +1,5 @@
 import { chromium } from 'playwright';
+import { expect } from '@playwright/test';
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 const base = process.env.TEST_BASE_URL || 'http://localhost:3000';
@@ -36,23 +37,64 @@ try {
     assert.deepEqual((await replay).postDataJSON(), original);
     await page.getByRole('status').filter({ hasText: 'Projet créé et enregistré.' }).waitFor();
     assert.equal(await page.getByRole('listitem').count(), 1);
+    await page.getByRole('button', { name: 'Modifier le titre', exact: true }).click();
+    await page.getByRole('button', { name: 'Enregistrer le titre', exact: true }).waitFor();
+    await page.getByLabel('Nouveau titre').fill('Titre renommé fictif');
+    let rename;
+    await page.route('**/api/v1/projects/*/title', async route => {
+      rename = { url: route.request().url(), body: route.request().postDataJSON() };
+      assert.equal((await route.fetch()).status(), 200);
+      await route.abort();
+    });
+    await page.getByRole('button', { name: 'Enregistrer le titre', exact: true }).click();
+    await page.getByRole('status').filter({ hasText: 'Modification non confirmée' }).waitFor();
+    await page.unroute('**/api/v1/projects/*/title');
+    await page.reload();
+    await page.getByRole('button', { name: 'Reprendre le renommage' }).waitFor();
+    const renameReplay = page.waitForRequest(r => r.url() === rename.url && r.method() === 'POST');
+    await page.getByRole('button', { name: 'Reprendre le renommage' }).click();
+    assert.deepEqual((await renameReplay).postDataJSON(), rename.body);
+    await page.getByRole('status').filter({ hasText: 'Titre enregistré.' }).waitFor();
+    await page.reload();
+    await page.getByRole('listitem').filter({ hasText: 'Titre renommé fictif' }).waitFor();
+    await page.getByRole('button', { name: 'Modifier le titre', exact: true }).click();
+    await page.getByLabel('Nouveau titre').fill('Mon intention conservée');
+    const current = await (await context.request.get(rename.url.replace(/\/title$/, ''))).json();
+    const concurrent = await context.request.post(rename.url, { headers: { Origin: base }, data: {
+      mutationId: crypto.randomUUID(), expectedRevision: current.bookRevision, title: 'Autre onglet fictif',
+    } });
+    assert.equal(concurrent.status(), 200);
+    await page.getByRole('button', { name: 'Enregistrer le titre', exact: true }).click();
+    await page.getByRole('status').filter({ hasText: 'Le projet a changé' }).waitFor();
+    assert.equal(await page.getByLabel('Nouveau titre').inputValue(), 'Mon intention conservée');
+    assert.equal(await page.getByRole('button', { name: 'Enregistrer le titre', exact: true }).isDisabled(), true);
+    await page.getByRole('button', { name: 'Recharger la version du projet' }).click();
+    await page.getByRole('status').filter({ hasText: 'Titre actuel :' }).waitFor();
+    await page.getByRole('button', { name: 'Enregistrer le titre', exact: true }).click();
+    await page.getByRole('status').filter({ hasText: 'Titre enregistré.' }).waitFor();
+    await page.getByRole('button', { name: 'Recharger la version du projet' }).click();
+    await page.getByRole('status').filter({ hasText: 'Titre actuel :' }).waitFor();
+    await page.getByLabel('Nouveau titre').fill('');
+    await page.getByRole('button', { name: 'Enregistrer le titre', exact: true }).click();
+    await page.getByRole('status').filter({ hasText: 'Titre enregistré.' }).waitFor();
+    await page.getByRole('button', { name: 'Fermer', exact: true }).click();
     await page.getByLabel('Fuseau horaire').fill('Invalid/Zone');
     await page.getByRole('button', { name: 'Créer mon projet', exact: true }).click();
     await page.getByRole('status').filter({ hasText: 'Vérifiez le titre' }).waitFor();
     assert.equal(await page.getByLabel('Fuseau horaire').inputValue(), 'Invalid/Zone');
     await page.getByLabel('Fuseau horaire').fill('Europe/Paris');
     await page.getByRole('button', { name: 'Créer mon projet', exact: true }).click();
-    await page.getByRole('listitem').filter({ hasText: 'Livre sans titre' }).waitFor();
-    assert.equal(await page.getByRole('listitem').count(), 2);
+    await page.getByRole('listitem').filter({ hasText: 'Livre sans titre' }).first().waitFor();
+    await expect(page.getByRole('listitem')).toHaveCount(2);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await page.reload();
-    await page.getByRole('listitem').filter({ hasText: 'Livre sans titre' }).waitFor();
-    assert.equal(await page.getByRole('listitem').count(), 2);
+    await page.getByRole('listitem').filter({ hasText: 'Livre sans titre' }).first().waitFor();
+    await expect(page.getByRole('listitem')).toHaveCount(2);
     await page.getByRole('button', { name: 'Se déconnecter' }).click();
     await page.getByRole('status').filter({ hasText: 'Vous êtes déconnecté.' }).waitFor();
     assert.equal(await page.getByRole('listitem').count(), 0);
     assert.equal((await context.request.get(base + '/api/v1/projects')).status(), 401);
     await context.close();
-    console.log(`Projets OK ${width}px : réponse perdue, reprise identique après rechargement, brouillon vide, validation, persistance, déconnexion`);
+    console.log(`Projets OK ${width}px : réponse perdue, reprise identique après rechargement, brouillon vide, validation, renommage rejoué, conflit conservé, titre vide, persistance, déconnexion`);
   }
 } finally { await browser.close(); }
