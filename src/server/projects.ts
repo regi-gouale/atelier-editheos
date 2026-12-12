@@ -1,0 +1,48 @@
+import { z } from 'zod';
+import { ManuscriptError, type ManuscriptDatabase } from './manuscript';
+
+const command = z.object({
+  mutationId: z.string().uuid(),
+  title: z.string().max(300), // An incomplete draft may have no title.
+  timeZone: z.string().max(100).refine(value => {
+    try { new Intl.DateTimeFormat('fr', { timeZone: value }); return true; }
+    catch { return false; }
+  }),
+}).strict();
+export class ProjectStore {
+  constructor(private db: ManuscriptDatabase) {}
+  async read(spaceId: string, actorId: string) {
+    const project = await this.db.prepare(`SELECT s.id AS spaceId, b.id AS bookId,
+      b.title, b.revision AS bookRevision, s.time_zone AS timeZone,
+      s.manuscript_quota AS manuscriptQuota FROM spaces s JOIN books b ON b.space_id=s.id
+      WHERE s.id=? AND s.owner_id=?`).bind(spaceId, actorId).first();
+    if (!project) throw new ManuscriptError('NOT_FOUND', 404);
+    return project;
+  }
+  // actorId is exclusively supplied by the verified session; quota by server configuration.
+  async create(actorId: string, raw: unknown, quota: number) {
+    const parsed = command.safeParse(raw);
+    if (!parsed.success) throw new ManuscriptError('INVALID_COMMAND', 400);
+    if (!Number.isSafeInteger(quota) || quota < 0) throw new Error('PROJECT_CONFIGURATION');
+    const c = parsed.data;
+    const fingerprint = JSON.stringify(['project.create.v1', c.title, c.timeZone]);
+    try {
+      await this.db.batch([this.db.prepare(`INSERT INTO project_creations
+        (actor_id,mutation_id,fingerprint,space_id,book_id,title,time_zone,manuscript_quota)
+        VALUES(?,?,?,?,?,?,?,?)`).bind(actorId, c.mutationId, fingerprint,
+          crypto.randomUUID(), crypto.randomUUID(), c.title, c.timeZone, quota)]);
+    } catch (error) {
+      if (error instanceof Error && error.message.includes('MUTATION_CONFLICT'))
+        throw new ManuscriptError('MUTATION_CONFLICT', 409);
+      throw error;
+    }
+    // Reauthorize even a replay, returning the original receipt rather than current mutable fields.
+    const result = await this.db.prepare(`SELECT p.space_id AS spaceId, p.book_id AS bookId,
+      p.mutation_id AS mutationId, p.created_at AS createdAt FROM project_creations p
+      JOIN spaces s ON s.id=p.space_id
+      WHERE p.actor_id=? AND p.mutation_id=? AND s.owner_id=?`)
+      .bind(actorId, c.mutationId, actorId).first();
+    if (!result) throw new ManuscriptError('NOT_FOUND', 404);
+    return result;
+  }
+}

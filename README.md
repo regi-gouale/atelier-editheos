@@ -2,7 +2,7 @@
 
 ## État réel de cette première publication
 
-Socle Next.js et page d’accueil en français. Dépendances mises à jour vers les versions stables publiées sur npm, avec versions exactes et verrouillage reproductible. Cette publication n’est pas la livraison P1 : un module de sauvegarde et sa migration D1 sont maintenant testés localement, mais compte, API Worker, éditeur connecté et workflow éditorial restent à implémenter. Aucun déploiement public effectué.
+Socle Next.js, compte Better Auth, relais privé Worker/D1, création idempotente et lecture privée du projet. Sauvegarde manuscrit interne et calculateur Go disponibles. P1 reste en développement : interface projet, champs enrichis, édition connectée, candidature et workflow restent à réaliser. Aucun déploiement public effectué.
 
 ## Démarrage local
 
@@ -21,7 +21,7 @@ npm run typecheck
 npm start
 ```
 
-La commande `db:migrate` applique désormais la migration sur D1 local. Les commandes `worker` et `test:e2e` restent des réservations : aucun Worker HTTP métier ni configuration Playwright générale livré. Better Auth et Kysely restent à intégrer ; Zod valide les commandes internes de sauvegarde.
+La commande `db:migrate` applique désormais la migration sur D1 local. `npm run worker` démarre le serveur local. `test:e2e` reste réservé ; utiliser les scripts navigateur documentés ci-dessous. Better Auth est intégré au Worker ; Zod valide les commandes.
 
 ## Suite du développement autorisé
 
@@ -56,7 +56,7 @@ v0.8 complet. Voir [le rapport et ses limites](docs/progress-validation.md).
 Le calcul quotidien dispose désormais d’une route Go équivalente testée en parité.
 Les autres fonctions ne sont pas raccordées à une API, à Better Auth ou à D1.
 La projection déduplique des événements déjà confirmés ; elle ne remplace pas
-l’idempotence transactionnelle des mutations. Le Worker HTTP reste à construire ; la migration de stockage est disponible ci-dessous. Les dépendances ne changent pas dans cet incrément.
+l’idempotence transactionnelle des mutations. Le Worker HTTP est disponible ; le module manuscrit reste interne. Les dépendances ne changent pas dans cet incrément.
 
 ## Route Go et calculateur d’objectif
 
@@ -97,6 +97,23 @@ Copier `.dev.vars.example` vers `.dev.vars`, générer deux secrets distincts de
 
 Copier `.env.example` vers `.env.local`. Renseigner `ATELIER_WORKER_URL` (origine du Worker), `ATELIER_PUBLIC_ORIGIN` (exactement `PUBLIC_ORIGIN` du Worker) et `ATELIER_SERVICE_TOKEN` (exactement `SERVICE_TOKEN`, au moins 32 caractères). Ne jamais committer ces fichiers privés. Pour la configuration locale Worker existante, utiliser `http://localhost:3000` dans les deux origines publiques et ouvrir cette même adresse. `127.0.0.1` et `localhost` sont des origines distinctes.
 
-Lancer Worker et Next.js dans deux terminaux, puis ouvrir `/compte`. Le relais n’expose que inscription, connexion, session, déconnexion et identité ; il n’accorde aucun droit de projet. La configuration manquante produit une erreur contrôlée.
+Lancer Worker et Next.js dans deux terminaux, puis ouvrir `/compte`. Le relais expose le compte et les routes de projet documentées ci-dessous. La configuration manquante produit une erreur contrôlée.
 
-Test navigateur : `node scripts/test-account-browser.mjs` (Chromium installé ; `TEST_BASE_URL` configurable). Voir [preuves et limites](docs/account-web-validation.md). La création de projet depuis la session et l’éditeur connecté sont les prochaines étapes.
+Test navigateur : `node scripts/test-account-browser.mjs` (Chromium installé ; `TEST_BASE_URL` configurable). Voir [preuves et limites](docs/account-web-validation.md). L’interface projet et l’éditeur connecté sont les prochaines étapes.
+
+## Création du projet depuis session
+
+Après `npm run db:migrate`, `POST /api/v1/projects` accepte
+`{ "mutationId": "UUID", "title": "Livre fictif", "timeZone": "Europe/Paris" }`.
+La session et l'origine sont obligatoires. L'identité et le quota ne sont jamais
+acceptés dans le JSON. Un titre vide conserve un brouillon incomplet.
+`GET /api/v1/projects/{spaceId}` retourne le livre uniquement à son propriétaire.
+Les deux routes passent par le relais Next.js ; la création répond 200, y compris
+au rejeu, avec les mêmes identifiants et date serveur. Même clé et corps différent :
+409. Autre propriétaire : 404. La mutation, l'espace et le livre sont atomiques.
+
+`DEMO_MANUSCRIPT_QUOTA` dans l'environnement Worker permet de configurer le quota
+par espace (2000 par défaut pour la démonstration). Ceci n'accorde aucune offre
+commerciale ; nombre de projets par compte et droits commerciaux restent à définir
+avant production. Aucun chapitre n'est créé implicitement. Le formulaire de projet,
+les champs enrichis, la modification du titre et le workflow restent à réaliser.

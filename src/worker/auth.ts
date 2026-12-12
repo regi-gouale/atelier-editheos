@@ -3,6 +3,7 @@ import { betterAuth } from 'better-auth';
 
 export interface Env {
   DB: D1Database;
+  DEMO_MANUSCRIPT_QUOTA?: string;
   BETTER_AUTH_SECRET: string;
   PUBLIC_ORIGIN: string;
   SERVICE_TOKEN: string;

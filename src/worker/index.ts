@@ -1,4 +1,6 @@
 import { createAuth, type Env } from './auth';
+import { ProjectStore } from '../server/projects';
+import { ManuscriptError } from '../server/manuscript';
 
 function json(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -36,8 +38,24 @@ export default {
         return json({ userId: session.user.id, name: session.user.name,
           email: session.user.email, emailVerified: session.user.emailVerified });
       }
+      if (path === '/api/v1/projects' || /^\/api\/v1\/projects\/[a-f0-9-]{36}$/.test(path)) {
+        const session = await auth.api.getSession({ headers: request.headers });
+        if (!session) return json({ error: 'UNAUTHORIZED' }, 401);
+        const store = new ProjectStore(env.DB);
+        if (path !== '/api/v1/projects' && request.method === 'GET')
+          return json(await store.read(path.split('/').at(-1)!, session.user.id));
+        if (path === '/api/v1/projects' && request.method === 'POST') {
+          const bytes = await request.text();
+          if (new TextEncoder().encode(bytes).length > 16384) return json({ error: 'BODY_TOO_LARGE' }, 413);
+          let body: unknown;
+          try { body = JSON.parse(bytes); } catch { return json({ error: 'INVALID_COMMAND' }, 400); }
+          return json(await store.create(session.user.id, body, Number(env.DEMO_MANUSCRIPT_QUOTA ?? 2000)), 200);
+        }
+        return json({ error: 'METHOD_NOT_ALLOWED' }, 405);
+      }
       return json({ error: 'NOT_FOUND' }, 404);
-    } catch {
+    } catch (error) {
+      if (error instanceof ManuscriptError) return json({ error: error.code }, error.status);
       // No request body, cookie, credential, or internal exception is returned.
       return json({ error: 'INTERNAL_ERROR' }, 500);
     }

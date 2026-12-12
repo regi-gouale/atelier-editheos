@@ -1,0 +1,88 @@
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import { getPlatformProxy } from 'wrangler';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import type { D1Database } from '@cloudflare/workers-types';
+import worker from '../src/worker/index';
+import type { Env } from '../src/worker/auth';
+const path = mkdtempSync(join(tmpdir(), 'atelier-auth-test-'));
+let platform: Awaited<ReturnType<typeof getPlatformProxy<{ DB: D1Database }>>>;
+let env: Env;
+const origin = 'http://localhost:3000';
+async function open() {
+  platform = await getPlatformProxy<{ DB: D1Database }>({ persist: { path } });
+  env = { DB: platform.env.DB, PUBLIC_ORIGIN: origin,
+    BETTER_AUTH_SECRET: 'test-only-fictitious-secret-00000000000000000',
+    SERVICE_TOKEN: 'test-only-fictitious-service-11111111111111111' };
+}
+function request(path: string, body?: unknown, cookie?: string, headers: Record<string,string> = {}) {
+  return worker.fetch(new Request(origin + path, { method: body === undefined ? 'GET' : 'POST',
+    headers: { 'x-atelier-service-token': env.SERVICE_TOKEN, Origin: origin,
+      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+      ...(cookie ? { Cookie: cookie } : {}), ...headers },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }) }), env);
+}
+async function signup(email: string) {
+  const res = await request('/api/auth/sign-up/email', { email, password: 'Fictitious-password-123!', name: 'Auteur fictif' });
+  expect(res.status, await res.clone().text()).toBe(200);
+  return { cookie: res.headers.get('set-cookie')!.split(';')[0], data: await res.json() };
+}
+beforeAll(async () => {
+  await open();
+  for (const file of ['0001_manuscript.sql', '0002_auth.sql', '0003_projects.sql']) {
+    const statements = readFileSync('migrations/' + file, 'utf8').replace(/^\s*--.*$/gm, '')
+      .match(/CREATE TRIGGER[\s\S]*?\nEND;|(?:PRAGMA|CREATE TABLE|CREATE INDEX|CREATE UNIQUE INDEX)[\s\S]*?;/gi)!;
+    await env.DB.batch(statements.map(sql => env.DB.prepare(sql)));
+  }
+  alice = (await signup('project-alice@example.test')).cookie;
+  bob = (await signup('project-bob@example.test')).cookie;
+}, 30_000);
+afterAll(async () => { await platform?.dispose(); rmSync(path, { recursive: true, force: true }); });
+let alice: string, bob: string;
+const command = () => ({ mutationId: crypto.randomUUID(), title: 'Livre fictif', timeZone: 'Europe/Paris' });
+it('requires a verified session and exact origin', async () => {
+  expect((await request('/api/v1/projects', command())).status).toBe(401);
+  expect((await request('/api/v1/projects', command(), alice, { Origin: 'https://foreign.example' })).status).toBe(403);
+});
+it('creates once under concurrent replay, persists after restart and hides another author', async () => {
+  const c = command();
+  const results = await Promise.all([request('/api/v1/projects', c, alice), request('/api/v1/projects', c, alice)]);
+  expect(results.map(r => r.status)).toEqual([200, 200]);
+  const receipt = await results[0].json();
+  expect(await results[1].json()).toEqual(receipt);
+  expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM project_creations WHERE mutation_id=?').bind(c.mutationId).first()).toEqual({ n: 1 });
+  const route = '/api/v1/projects/' + receipt.spaceId;
+  expect((await request(route, undefined, bob)).status).toBe(404);
+  expect(await (await request(route, undefined, alice)).json()).toMatchObject({ title: c.title, manuscriptQuota: 2000, bookRevision: 0 });
+  expect((await request('/api/v1/projects', { ...c, title: 'Autre' }, alice)).status).toBe(409);
+  await platform.dispose(); await open();
+  expect(await (await request('/api/v1/projects', c, alice)).json()).toEqual(receipt);
+  expect((await request(route, undefined, alice)).status).toBe(200);
+  await env.DB.prepare('UPDATE spaces SET owner_id=? WHERE id=?').bind('revoked', receipt.spaceId).run();
+  expect((await request('/api/v1/projects', c, alice)).status).toBe(404);
+}, 30_000);
+it('rejects injected owner, quota, invalid timezone and malformed JSON without writes', async () => {
+  for (const extra of [{ ownerId: 'bob' }, { manuscriptQuota: 999999 }, { timeZone: 'invalid' }])
+    expect((await request('/api/v1/projects', { ...command(), ...extra }, alice)).status).toBe(400);
+  const res = await worker.fetch(new Request(origin + '/api/v1/projects', { method: 'POST',
+    headers: { Origin: origin, Cookie: alice, 'x-atelier-service-token': env.SERVICE_TOKEN }, body: '{' }), env);
+  expect(res.status).toBe(400);
+});
+it('preserves empty draft and isolates identical mutation keys by actor', async () => {
+  const c = { ...command(), title: '' };
+  const a = await (await request('/api/v1/projects', c, alice)).json();
+  const b = await (await request('/api/v1/projects', c, bob)).json();
+  expect(a.spaceId).not.toBe(b.spaceId);
+  expect(await (await request('/api/v1/projects/' + a.spaceId, undefined, alice)).json()).toMatchObject({ title: '' });
+});
+it('rolls back receipt and space when book creation fails', async () => {
+  await env.DB.prepare("CREATE TRIGGER fail_book BEFORE INSERT ON books BEGIN SELECT RAISE(ABORT, 'test failure'); END").run();
+  const c = command();
+  const before = await env.DB.prepare('SELECT COUNT(*) AS n FROM spaces').first();
+  expect((await request('/api/v1/projects', c, alice)).status).toBe(500);
+  expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM spaces').first()).toEqual(before);
+  expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM project_creations WHERE mutation_id=?').bind(c.mutationId).first()).toEqual({ n: 0 });
+  await env.DB.prepare('DROP TRIGGER fail_book').run();
+  expect((await request('/api/v1/projects', c, alice)).status).toBe(200);
+});

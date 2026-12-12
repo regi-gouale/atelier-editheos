@@ -2,3 +2,6 @@
 BETTER_AUTH_SECRET=
 SERVICE_TOKEN=
 PUBLIC_ORIGIN=http://localhost:3000
+
+# Quota par espace de démonstration, sans droit commercial
+DEMO_MANUSCRIPT_QUOTA=2000

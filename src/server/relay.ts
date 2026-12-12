@@ -1,15 +1,16 @@
 export interface RelayConfig { workerUrl: string; publicOrigin: string; serviceToken: string }
 const routes = new Map([
   ['/api/auth/sign-up/email', 'POST'], ['/api/auth/sign-in/email', 'POST'],
-  ['/api/auth/sign-out', 'POST'], ['/api/auth/get-session', 'GET'], ['/api/v1/me', 'GET'],
+  ['/api/auth/sign-out', 'POST'], ['/api/v1/projects', 'POST'], ['/api/auth/get-session', 'GET'], ['/api/v1/me', 'GET'],
 ]);
 const error = (code: string, status: number) => Response.json({ error: code }, {
   status, headers: { 'Cache-Control': 'no-store' },
 });
 export async function relay(request: Request, config: RelayConfig, send: typeof fetch = fetch) {
   const path = new URL(request.url).pathname;
-  if (!routes.has(path)) return error('NOT_FOUND', 404);
-  if (routes.get(path) !== request.method) return error('METHOD_NOT_ALLOWED', 405);
+  const method = routes.get(path) ?? (/^\/api\/v1\/projects\/[a-f0-9-]{36}$/.test(path) ? 'GET' : undefined);
+  if (!method) return error('NOT_FOUND', 404);
+  if (method !== request.method) return error('METHOD_NOT_ALLOWED', 405);
   let upstream: URL;
   try {
     upstream = new URL(config.workerUrl);
