@@ -39,12 +39,12 @@ export default {
         return json({ userId: session.user.id, name: session.user.name,
           email: session.user.email, emailVerified: session.user.emailVerified });
       }
-      const chapterRoute = path.match(/^\/api\/v1\/projects\/([a-f0-9-]{36})\/chapters(?:\/([a-f0-9-]{36})(\/plan)?)?$/);
+      const chapterRoute = path.match(/^\/api\/v1\/projects\/([a-f0-9-]{36})\/chapters(?:\/(order|[a-f0-9-]{36})(\/plan)?)?$/);
       if (chapterRoute) {
         const session = await auth.api.getSession({ headers: request.headers });
         if (!session) return json({ error: 'UNAUTHORIZED' }, 401);
         const [, spaceId, chapterId, planRoute] = chapterRoute;
-        if (planRoute && request.method !== 'POST') return json({ error: 'METHOD_NOT_ALLOWED' }, 405);
+        if ((planRoute || chapterId === 'order') && request.method !== 'POST') return json({ error: 'METHOD_NOT_ALLOWED' }, 405);
         const chapters = new ChapterStore(env.DB);
         const manuscript = new ManuscriptStore(env.DB);
         if (request.method === 'GET') return json(chapterId
@@ -55,6 +55,10 @@ export default {
         if (new TextEncoder().encode(bytes).length > 2097152) return json({ error: 'BODY_TOO_LARGE' }, 413);
         let body: unknown;
         try { body = JSON.parse(bytes); } catch { return json({ error: 'INVALID_COMMAND' }, 400); }
+        if (chapterId === 'order') {
+          if (planRoute) return json({ error: 'NOT_FOUND' }, 404);
+          return json(await chapters.reorder(spaceId, session.user.id, body));
+        }
         if (planRoute) return json(await chapters.updatePlan(spaceId, session.user.id, chapterId, body));
         if (!chapterId) return json(await chapters.create(spaceId, session.user.id, body));
         // Bind the command to the URL; injected identities and fields remain rejected by the schema.

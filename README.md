@@ -171,3 +171,7 @@ conflit, comparer le plan serveur puis choisir sa version avant d’enregistrer.
 Les réponses perdues se reprennent à l’identique, y compris après rechargement.
 Voir `docs/chapter-plan-validation.md` pour les preuves et limites, notamment le
 workflow éditorial qui reste à construire.
+
+### Réordonnancement serveur
+
+`POST /api/v1/projects/{spaceId}/chapters/order` accepte `{ mutationId, expectedRevision, chapterIds }` : liste complète des identifiants dans le nouvel ordre. La migration `0008_chapter_order.sql` applique les rangs et le reçu atomiquement, sans modifier texte ni activité. Rejouer exactement la même commande après une réponse perdue ; une nouvelle intention sur une révision périmée reçoit 412. Les commandes de déplacement dans l’interface restent à réaliser. Voir `docs/chapter-order-validation.md`.
