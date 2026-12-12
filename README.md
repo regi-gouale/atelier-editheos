@@ -162,3 +162,12 @@ Transport : 2 Mio UTF-8 ; texte : 500 000 caractères maximum ; aucune valeur n�
 Plan : titre 300 caractères, objectif 20 000, jusqu’à 100 idées de 20 000 caractères, cible nullable de 0 à 10 000 000 (limites techniques de brouillon, pas limites commerciales).
 Aucun champ de plan ne consomme le quota manuscrit. Pas de modification/suppression/réordonnancement du plan ni de validation éditoriale exposés dans cet incrément.
 Interface et reprise navigateur des chapitres à poursuivre ; preuve serveur dans `docs/chapter-api-validation.md`.
+
+### Modifier le plan d’un chapitre
+
+Après `npm run db:migrate`, ouvrir Mes chapitres puis **Modifier le plan**. Le titre,
+objectif, idées et volume cible sont modifiables sans toucher au texte. En cas de
+conflit, comparer le plan serveur puis choisir sa version avant d’enregistrer.
+Les réponses perdues se reprennent à l’identique, y compris après rechargement.
+Voir `docs/chapter-plan-validation.md` pour les preuves et limites, notamment le
+workflow éditorial qui reste à construire.

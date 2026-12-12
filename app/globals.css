@@ -36,3 +36,5 @@ footer { margin-top: 40px; }
 .account textarea { width: 100%; min-width: 0; resize: vertical; padding: 10px; font: inherit; border: 1px solid #87978b; border-radius: 6px; }
 .account button { max-width: 100%; }
 .account ol, .account ul { padding-left: 20px; }
+
+.account pre { white-space: pre-wrap; overflow-wrap: anywhere; }

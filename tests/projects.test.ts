@@ -30,7 +30,7 @@ async function signup(email: string) {
 }
 beforeAll(async () => {
   await open();
-  for (const file of ['0001_manuscript.sql', '0002_auth.sql', '0003_projects.sql', '0004_project_titles.sql', '0005_project_profiles.sql', '0006_chapter_creation.sql']) {
+  for (const file of ['0001_manuscript.sql', '0002_auth.sql', '0003_projects.sql', '0004_project_titles.sql', '0005_project_profiles.sql', '0006_chapter_creation.sql', '0007_chapter_plan_updates.sql']) {
     const statements = readFileSync('migrations/' + file, 'utf8').replace(/^\s*--.*$/gm, '')
       .match(/CREATE TRIGGER[\s\S]*?\nEND;|(?:PRAGMA|CREATE TABLE|CREATE INDEX|CREATE UNIQUE INDEX)[\s\S]*?;/gi)!;
     await env.DB.batch(statements.map(sql => env.DB.prepare(sql)));
@@ -275,4 +275,51 @@ it('rejects invalid chapter plans and malformed or oversized text without writes
     Origin: origin, Cookie: alice, 'x-atelier-service-token': env.SERVICE_TOKEN }, body: '{' });
   expect((await worker.fetch(malformed, env)).status).toBe(400);
   expect(await (await request(route, undefined, alice)).json()).toMatchObject({ content: '', revision: 0 });
+});
+
+it('updates a plan once without changing manuscript, persists replay and rechecks ownership', async () => {
+  const project = await (await request('/api/v1/projects', command(), alice)).json();
+  const base = '/api/v1/projects/' + project.spaceId + '/chapters';
+  const chapter = await (await request(base, chapterCommand(), alice)).json();
+  const textRoute = base + '/' + chapter.chapterId;
+  await request(textRoute, { mutationId: crypto.randomUUID(), expectedRevision: 0, content: 'Texte conservé' }, alice);
+  const route = textRoute + '/plan';
+  const c = { ...chapterCommand(2), title: 'Nouveau titre', objective: 'But', ideas: ['A', 'B'], targetWords: 12000 };
+  expect((await request(route, c)).status).toBe(401);
+  expect((await request(route, c, bob)).status).toBe(404);
+  expect((await request(route, c, alice, { Origin: 'https://foreign.test' })).status).toBe(403);
+  expect((await request(route, { ...c, ownerId: 'bob' }, alice)).status).toBe(400);
+  const responses = await Promise.all([request(route, c, alice), request(route, c, alice)]);
+  expect(responses.map(r => r.status)).toEqual([200, 200]);
+  const receipt = await responses[0].json();
+  expect(await responses[1].json()).toEqual(receipt);
+  expect(receipt).toMatchObject({ title: c.title, ideas: c.ideas, bookRevision: 3 });
+  expect((await request(route, { ...c, title: 'autre' }, alice)).status).toBe(409);
+  expect((await request(route, { ...c, mutationId: crypto.randomUUID() }, alice)).status).toBe(412);
+  expect(await (await request(textRoute, undefined, alice)).json()).toMatchObject({ content: 'Texte conservé', revision: 1, wordCount: 2 });
+  expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM manuscript_events WHERE space_id=?').bind(project.spaceId).first()).toEqual({ n: 1 });
+  await platform.dispose(); await open();
+  expect(await (await request(route, c, alice)).json()).toEqual(receipt);
+  expect((await (await request(base, undefined, alice)).json()).chapters[0]).toMatchObject({ title: c.title, objective: c.objective, ideas: c.ideas, targetWords: c.targetWords });
+  await env.DB.prepare('UPDATE spaces SET owner_id=? WHERE id=?').bind('revoked', project.spaceId).run();
+  expect((await request(route, c, alice)).status).toBe(404);
+}, 30_000);
+it('rolls back plan changes and serializes plan versus text writes', async () => {
+  const project = await (await request('/api/v1/projects', command(), alice)).json();
+  const base = '/api/v1/projects/' + project.spaceId + '/chapters';
+  const chapter = await (await request(base, chapterCommand(), alice)).json();
+  const route = base + '/' + chapter.chapterId + '/plan';
+  const c = { ...chapterCommand(1), title: 'Après' };
+  await env.DB.prepare("CREATE TRIGGER fail_plan_update BEFORE UPDATE ON books BEGIN SELECT RAISE(ABORT,'test failure'); END").run();
+  try {
+    expect((await request(route, c, alice)).status).toBe(500);
+    expect((await (await request(base, undefined, alice)).json()).chapters[0].title).toBe('');
+    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM chapter_plan_mutations WHERE space_id=?').bind(project.spaceId).first()).toEqual({ n: 0 });
+  } finally { await env.DB.prepare('DROP TRIGGER fail_plan_update').run(); }
+  const race = await Promise.all([request(route, c, alice), request(route, { ...c, mutationId: crypto.randomUUID(), title: 'Concurrent' }, alice)]);
+  expect(race.map(r => r.status).sort()).toEqual([200, 412]);
+  await request(base + '/' + chapter.chapterId, { mutationId: crypto.randomUUID(), expectedRevision: 0, content: 'Texte' }, alice);
+  expect((await request(route, { ...chapterCommand(2) }, alice)).status).toBe(412);
+  expect((await request(route, { ...chapterCommand(3) }, alice)).status).toBe(200);
+  expect((await request(route, undefined, alice)).status).toBe(405);
 });

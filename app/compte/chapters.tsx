@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { z } from 'zod';
 import ChapterEditor from './chapter-editor';
+import ChapterPlan from './chapter-plan';
 const plan = z.object({ title: z.string(), objective: z.string(), ideas: z.string(), targetWords: z.string() });
 const recovery = z.object({ plan, expectedRevision: z.number().int().nonnegative().nullable(), mutationId: z.string().uuid().nullable() }).refine(v => !v.mutationId || v.expectedRevision !== null);
 type Draft = z.infer<typeof recovery>;
@@ -68,10 +69,11 @@ export default function Chapters({ userId, spaceId }: { userId: string; spaceId:
     <ol>{chapters.map(chapter => <li key={chapter.chapterId}><h4>{chapter.title || 'Chapitre sans titre'}</h4>
       <p>Objectif : {chapter.objective || 'Non renseigné'}</p><ul>{chapter.ideas.map((idea, i) => <li key={i}>{idea}</li>)}</ul>
       <p>Volume cible : {chapter.targetWords ?? 'Non défini'}</p>
+      <ChapterPlan userId={userId} spaceId={spaceId} chapterId={chapter.chapterId} />
       <ChapterEditor userId={userId} spaceId={spaceId} chapterId={chapter.chapterId} title={chapter.title} />
     </li>)}</ol>
     <form onSubmit={create} aria-label="Créer un chapitre"><h4>Ajouter un chapitre</h4>
-      <p>Brouillon incomplet accepté. La modification et la validation du plan seront proposées ultérieurement.</p>
+      <p>Brouillon incomplet accepté. La validation et le réordonnancement du plan seront proposés ultérieurement.</p>
       <fieldset disabled={busy || !!draft.mutationId}><legend>Plan du chapitre</legend>
         <label>Titre du chapitre<input value={draft.plan.title} onChange={e => edit('title', e.target.value)} /></label>
         <label>Objectif du chapitre<textarea value={draft.plan.objective} onChange={e => edit('objective', e.target.value)} /></label>

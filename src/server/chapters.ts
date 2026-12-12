@@ -32,6 +32,28 @@ export class ChapterStore {
     if (!row) throw new ManuscriptError('NOT_FOUND', 404);
     return JSON.parse(row.result);
   }
+  async updatePlan(spaceId: string, actorId: string, chapterId: string, raw: unknown) {
+    const parsed = creation.safeParse(raw);
+    if (!parsed.success) throw new ManuscriptError('INVALID_COMMAND', 400);
+    const c = parsed.data;
+    const fingerprint = JSON.stringify(['chapter.plan.v1', chapterId, c.expectedRevision, c.title, c.objective, c.ideas, c.targetWords]);
+    try {
+      await this.db.batch([this.db.prepare(`INSERT INTO chapter_plan_mutations
+        (space_id,actor_id,mutation_id,chapter_id,fingerprint,expected_revision,title,objective,ideas,target_words)
+        VALUES(?,?,?,?,?,?,?,?,?,?)`).bind(spaceId, actorId, c.mutationId, chapterId, fingerprint,
+          c.expectedRevision, c.title, c.objective, JSON.stringify(c.ideas), c.targetWords)]);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      for (const [code, status] of Object.entries({ NOT_FOUND: 404, MUTATION_CONFLICT: 409, REVISION_CONFLICT: 412 }))
+        if (message.includes(code)) throw new ManuscriptError(code, status);
+      throw error;
+    }
+    const row = await this.db.prepare(`SELECT m.result FROM chapter_plan_mutations m JOIN spaces s ON s.id=m.space_id
+      WHERE m.space_id=? AND m.actor_id=? AND m.mutation_id=? AND s.owner_id=?`)
+      .bind(spaceId, actorId, c.mutationId, actorId).first<{ result: string }>();
+    if (!row) throw new ManuscriptError('NOT_FOUND', 404);
+    return JSON.parse(row.result);
+  }
   async list(spaceId: string, actorId: string) {
     // One authorized snapshot: revision and ordered chapter summaries cannot race each other.
     const row = await this.db.prepare(`SELECT b.revision AS bookRevision,

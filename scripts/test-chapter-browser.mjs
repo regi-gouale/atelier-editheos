@@ -72,8 +72,39 @@ try {
     await editor.getByRole('status').filter({ hasText: 'Quota du manuscrit dépassé' }).waitFor();
     await expect(editor.getByLabel('Texte du chapitre')).toHaveValue(oversized);
     assert.equal((await (await context.request.get(save.url)).json()).content, 'Texte concurrent fictif.');
+    await page.getByRole('button', { name: 'Modifier le plan', exact: true }).click();
+    const plan = page.getByRole('form', { name: 'Modifier le plan', exact: true });
+    await plan.getByRole('status').filter({ hasText: 'Plan chargé.' }).waitFor();
+    await plan.getByLabel('Titre du chapitre').fill('Nouveau départ');
+    await plan.getByLabel('Idées, une par ligne').fill('Idée ' + 'longue'.repeat(60));
+    let planSave;
+    await page.route('**/api/v1/projects/*/chapters/*/plan', async route => {
+      planSave = { url: route.request().url(), body: route.request().postDataJSON() };
+      assert.equal((await route.fetch()).status(), 200); await route.abort();
+    });
+    await plan.getByRole('button', { name: 'Enregistrer le plan', exact: true }).click();
+    await plan.getByRole('status').filter({ hasText: 'Enregistrement non confirmé' }).waitFor();
+    await page.unroute('**/api/v1/projects/*/chapters/*/plan'); await page.reload();
+    await page.getByRole('button', { name: 'Actualiser les chapitres', exact: true }).click();
+    const replayPlan = page.waitForRequest(r => r.url() === planSave.url && r.method() === 'POST');
+    await plan.getByRole('button', { name: 'Reprendre le plan', exact: true }).click();
+    assert.deepEqual((await replayPlan).postDataJSON(), planSave.body);
+    await plan.getByRole('status').filter({ hasText: 'Plan enregistré.' }).waitFor();
+    const listUrl = save.url.slice(0, save.url.lastIndexOf('/'));
+    const latest = await (await context.request.get(listUrl)).json();
+    assert.equal((await context.request.post(planSave.url, { headers: { Origin: base }, data: { ...planSave.body, mutationId: crypto.randomUUID(), expectedRevision: latest.bookRevision, title: 'Titre concurrent' } })).status(), 200);
+    await plan.getByLabel('Titre du chapitre').fill('Mon titre');
+    await plan.getByRole('button', { name: 'Enregistrer le plan', exact: true }).click();
+    await plan.getByRole('status').filter({ hasText: 'version périmée' }).waitFor();
+    await plan.getByRole('button', { name: 'Comparer le plan serveur', exact: true }).click();
+    await expect(plan.getByText('Titre concurrent', { exact: true })).toBeVisible();
+    await expect(plan.getByLabel('Titre du chapitre')).toHaveValue('Mon titre');
+    await plan.getByRole('button', { name: 'Conserver mon plan sur cette version', exact: true }).click();
+    await plan.getByRole('button', { name: 'Enregistrer le plan', exact: true }).click();
+    await plan.getByRole('status').filter({ hasText: 'Plan enregistré.' }).waitFor();
+    assert.equal((await (await context.request.get(save.url)).json()).content, 'Texte concurrent fictif.');
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    console.log(`Chromium ${width}: création et sauvegarde rejouées après rechargement, conflit, quota sans perte validés`);
+    console.log(`Chromium ${width}: création et sauvegarde rejouées après rechargement, conflit, quota sans perte ; modification du plan rejouée et conflit comparé validés`);
     await context.close();
   }
 } finally { await browser.close(); }
