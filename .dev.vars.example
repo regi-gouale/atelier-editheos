@@ -1,0 +1,4 @@
+# Copier vers .dev.vars et générer deux secrets locaux distincts (>= 32 caractères).
+BETTER_AUTH_SECRET=
+SERVICE_TOKEN=
+PUBLIC_ORIGIN=http://localhost:3000

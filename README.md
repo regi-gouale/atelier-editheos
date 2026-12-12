@@ -86,3 +86,9 @@ Les tests créent des données fictives et une base temporaire, puis vérifient 
 un arrêt/redémarrage du moteur. Une socket locale doit être autorisée.
 `wrangler.jsonc` utilise un identifiant fictif : aucune base distante créée.
 Voir [la portée exacte et les scénarios](docs/manuscript-validation.md).
+
+### Compte et Worker local
+
+Copier `.dev.vars.example` vers `.dev.vars`, générer deux secrets distincts de 32 caractères minimum (`BETTER_AUTH_SECRET` et `SERVICE_TOKEN`), puis lancer `npm run db:migrate` et `npm run worker`. Ces variables restent exclusivement côté serveur ; ne jamais préfixer les secrets par `NEXT_PUBLIC_`. Origine publique locale prévue : `http://localhost:3000`.
+
+`node scripts/test-auth-http.mjs` éprouve le Worker à `127.0.0.1:8787` avec des comptes fictifs. L’interface Next.js n’est pas encore raccordée. Le Worker exige le secret de service et la session pour `/api/v1/me`, ainsi que l’origine configurée pour les mutations d’authentification. Aucun endpoint de sauvegarde manuscrit n’est exposé à ce stade. [Preuves et limites du compte](docs/auth-validation.md).
