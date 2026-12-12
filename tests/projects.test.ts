@@ -30,7 +30,7 @@ async function signup(email: string) {
 }
 beforeAll(async () => {
   await open();
-  for (const file of ['0001_manuscript.sql', '0002_auth.sql', '0003_projects.sql']) {
+  for (const file of ['0001_manuscript.sql', '0002_auth.sql', '0003_projects.sql', '0004_project_titles.sql']) {
     const statements = readFileSync('migrations/' + file, 'utf8').replace(/^\s*--.*$/gm, '')
       .match(/CREATE TRIGGER[\s\S]*?\nEND;|(?:PRAGMA|CREATE TABLE|CREATE INDEX|CREATE UNIQUE INDEX)[\s\S]*?;/gi)!;
     await env.DB.batch(statements.map(sql => env.DB.prepare(sql)));
@@ -97,4 +97,49 @@ it('lists only the current owner projects, with empty lists and no caching', asy
   const { projects } = await response.json();
   expect(projects.some((p: { spaceId: string }) => p.spaceId === a.spaceId)).toBe(true);
   expect(projects.some((p: { spaceId: string }) => p.spaceId === b.spaceId)).toBe(false);
+});
+it('renames once, preserves text and activity, rejects stale writers and replays after restart', async () => {
+  const project = await (await request('/api/v1/projects', command(), alice)).json();
+  const route = '/api/v1/projects/' + project.spaceId;
+  await env.DB.prepare('INSERT INTO chapters(space_id,book_id,id,content,word_count) VALUES(?,?,?,?,?)')
+    .bind(project.spaceId, project.bookId, 'kept', 'Texte conservé', 2).run();
+  const c = { mutationId: crypto.randomUUID(), expectedRevision: 0, title: 'Nouveau titre' };
+  expect((await request(route + '/title', c)).status).toBe(401);
+  expect((await request(route + '/title', c, bob)).status).toBe(404);
+  const results = await Promise.all([request(route + '/title', c, alice), request(route + '/title', c, alice)]);
+  expect(results.map(r => r.status)).toEqual([200, 200]);
+  const receipt = await results[0].json();
+  expect(await results[1].json()).toEqual(receipt);
+  expect(receipt).toMatchObject({ title: c.title, bookRevision: 1 });
+  expect((await request(route + '/title', { ...c, title: 'Changed' }, alice)).status).toBe(409);
+  expect((await request(route + '/title', { ...c, mutationId: crypto.randomUUID() }, alice)).status).toBe(412);
+  const alternatives = await Promise.all(['A', 'B'].map(title => request(route + '/title', {
+    mutationId: crypto.randomUUID(), expectedRevision: 1, title,
+  }, alice)));
+  expect(alternatives.map(r => r.status).sort()).toEqual([200, 412]);
+  expect(await env.DB.prepare('SELECT content,revision FROM chapters WHERE space_id=?').bind(project.spaceId).first())
+    .toEqual({ content: 'Texte conservé', revision: 0 });
+  expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM manuscript_events WHERE space_id=?').bind(project.spaceId).first()).toEqual({ n: 0 });
+  await platform.dispose(); await open();
+  expect(await (await request(route + '/title', c, alice)).json()).toEqual(receipt);
+  expect(await (await request(route, undefined, alice)).json()).toMatchObject({ bookRevision: 2 });
+  await env.DB.prepare('UPDATE spaces SET owner_id=? WHERE id=?').bind('revoked', project.spaceId).run();
+  expect((await request(route + '/title', c, alice)).status).toBe(404);
+}, 30_000);
+it('validates title mutations and rolls back title, revision and receipt on storage failure', async () => {
+  const project = await (await request('/api/v1/projects', command(), alice)).json();
+  const route = '/api/v1/projects/' + project.spaceId;
+  const c = { mutationId: crypto.randomUUID(), expectedRevision: 0, title: '' };
+  for (const extra of [{ title: 'x'.repeat(301) }, { expectedRevision: -1 }, { ownerId: 'bob' }])
+    expect((await request(route + '/title', { ...c, ...extra }, alice)).status).toBe(400);
+  expect((await request(route + '/title', c, alice, { Origin: 'https://foreign.test' })).status).toBe(403);
+  expect((await request(route + '/title', undefined, alice)).status).toBe(405);
+  await env.DB.prepare("CREATE TRIGGER fail_title BEFORE UPDATE ON books BEGIN SELECT RAISE(ABORT,'test failure'); END").run();
+  try {
+    expect((await request(route + '/title', c, alice)).status).toBe(500);
+    expect(await (await request(route, undefined, alice)).json()).toMatchObject({ title: 'Livre fictif', bookRevision: 0 });
+    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM project_title_mutations WHERE space_id=?').bind(project.spaceId).first()).toEqual({ n: 0 });
+  } finally { await env.DB.prepare('DROP TRIGGER fail_title').run(); }
+  expect((await request(route + '/title', c, alice)).status).toBe(200);
+  expect(await (await request(route, undefined, alice)).json()).toMatchObject({ title: '', bookRevision: 1 });
 });

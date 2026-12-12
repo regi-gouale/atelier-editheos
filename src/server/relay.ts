@@ -8,7 +8,7 @@ const error = (code: string, status: number) => Response.json({ error: code }, {
 });
 export async function relay(request: Request, config: RelayConfig, send: typeof fetch = fetch) {
   const path = new URL(request.url).pathname;
-  const method = routes.get(path) ?? (/^\/api\/v1\/projects\/[a-f0-9-]{36}$/.test(path) ? 'GET' : undefined);
+  const method = routes.get(path) ?? (/^\/api\/v1\/projects\/[a-f0-9-]{36}\/title$/.test(path) ? 'POST' : undefined) ?? (/^\/api\/v1\/projects\/[a-f0-9-]{36}$/.test(path) ? 'GET' : undefined);
   if (!method) return error('NOT_FOUND', 404);
   if (method !== request.method && !(path === '/api/v1/projects' && request.method === 'GET')) return error('METHOD_NOT_ALLOWED', 405);
   let upstream: URL;

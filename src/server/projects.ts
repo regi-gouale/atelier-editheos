@@ -9,8 +9,35 @@ const command = z.object({
     catch { return false; }
   }),
 }).strict();
+const titleCommand = z.object({
+  mutationId: z.string().uuid(),
+  expectedRevision: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER - 1),
+  title: z.string().max(300),
+}).strict();
 export class ProjectStore {
   constructor(private db: ManuscriptDatabase) {}
+  async rename(spaceId: string, actorId: string, raw: unknown) {
+    const parsed = titleCommand.safeParse(raw);
+    if (!parsed.success) throw new ManuscriptError('INVALID_COMMAND', 400);
+    const c = parsed.data;
+    const fingerprint = JSON.stringify(['project.title.v1', c.expectedRevision, c.title]);
+    try {
+      await this.db.batch([this.db.prepare(`INSERT INTO project_title_mutations
+        (space_id,actor_id,mutation_id,fingerprint,expected_revision,title) VALUES(?,?,?,?,?,?)`)
+        .bind(spaceId, actorId, c.mutationId, fingerprint, c.expectedRevision, c.title)]);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      for (const [code, status] of Object.entries({ NOT_FOUND: 404, MUTATION_CONFLICT: 409, REVISION_CONFLICT: 412 }))
+        if (message.includes(code)) throw new ManuscriptError(code, status);
+      throw error;
+    }
+    const receipt = await this.db.prepare(`SELECT m.result FROM project_title_mutations m
+      JOIN spaces s ON s.id=m.space_id WHERE m.space_id=? AND m.actor_id=?
+      AND m.mutation_id=? AND s.owner_id=?`).bind(spaceId, actorId, c.mutationId, actorId)
+      .first<{ result: string }>();
+    if (!receipt) throw new ManuscriptError('NOT_FOUND', 404);
+    return JSON.parse(receipt.result);
+  }
   async list(actorId: string) {
     const row = await this.db.prepare(`SELECT json_group_array(json_object(
       'spaceId', spaceId, 'title', title, 'timeZone', timeZone)) AS projects

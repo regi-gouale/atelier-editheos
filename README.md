@@ -125,3 +125,13 @@ les projets privés après rechargement. Une réponse perdue se reprend dans le 
 onglet via « Reprendre la création », sans seconde création. Le profil enrichi et
 l’éditeur ne sont pas encore reliés. Voir [preuves et limites](docs/project-web-validation.md).
 Test navigateur : `node scripts/test-project-browser.mjs` avec Next.js et Worker locaux.
+
+### Renommer le livre (API)
+
+Après migration `0004_project_titles.sql`, `POST /api/v1/projects/{spaceId}/title`
+accepte `{ mutationId, expectedRevision, title }` depuis une session propriétaire.
+Lire `bookRevision` avec le GET privé avant une nouvelle intention. Conserver le même
+corps et identifiant après une réponse perdue ; une réponse 412 impose une relecture
+et une résolution explicite du conflit. Le titre vide reste un brouillon valide.
+Le formulaire de renommage reste à connecter. Voir
+[preuves et limites](docs/project-title-validation.md).

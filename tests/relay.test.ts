@@ -51,3 +51,11 @@ it('forwards project creation, private listing and exact project reads', async (
   expect((await relay(new Request(config.publicOrigin + '/api/v1/projects'), config, send)).status).toBe(200);
   expect(send).toHaveBeenCalledTimes(3);
 });
+it('forwards title mutation only by POST with the exact origin', async () => {
+  const path = '/api/v1/projects/12345678-1234-1234-1234-123456789abc/title';
+  const send = vi.fn(async () => Response.json({ bookRevision: 1 }));
+  expect((await relay(req(path), config, send)).status).toBe(200);
+  expect((await relay(req(path, 'https://foreign.test'), config, send)).status).toBe(403);
+  expect((await relay(new Request(config.publicOrigin + path), config, send)).status).toBe(405);
+  expect(send).toHaveBeenCalledTimes(1);
+});
