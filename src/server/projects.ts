@@ -11,6 +11,15 @@ const command = z.object({
 }).strict();
 export class ProjectStore {
   constructor(private db: ManuscriptDatabase) {}
+  async list(actorId: string) {
+    const row = await this.db.prepare(`SELECT json_group_array(json_object(
+      'spaceId', spaceId, 'title', title, 'timeZone', timeZone)) AS projects
+      FROM (SELECT s.id AS spaceId, b.title, s.time_zone AS timeZone
+        FROM spaces s JOIN books b ON b.space_id=s.id
+        WHERE s.owner_id=? ORDER BY s.id)`)
+      .bind(actorId).first<{ projects: string }>();
+    return { projects: JSON.parse(row?.projects ?? '[]') };
+  }
   async read(spaceId: string, actorId: string) {
     const project = await this.db.prepare(`SELECT s.id AS spaceId, b.id AS bookId,
       b.title, b.revision AS bookRevision, s.time_zone AS timeZone,

@@ -42,6 +42,8 @@ export default {
         const session = await auth.api.getSession({ headers: request.headers });
         if (!session) return json({ error: 'UNAUTHORIZED' }, 401);
         const store = new ProjectStore(env.DB);
+        if (path === '/api/v1/projects' && request.method === 'GET')
+          return json(await store.list(session.user.id));
         if (path !== '/api/v1/projects' && request.method === 'GET')
           return json(await store.read(path.split('/').at(-1)!, session.user.id));
         if (path === '/api/v1/projects' && request.method === 'POST') {

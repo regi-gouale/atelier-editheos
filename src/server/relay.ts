@@ -10,7 +10,7 @@ export async function relay(request: Request, config: RelayConfig, send: typeof 
   const path = new URL(request.url).pathname;
   const method = routes.get(path) ?? (/^\/api\/v1\/projects\/[a-f0-9-]{36}$/.test(path) ? 'GET' : undefined);
   if (!method) return error('NOT_FOUND', 404);
-  if (method !== request.method) return error('METHOD_NOT_ALLOWED', 405);
+  if (method !== request.method && !(path === '/api/v1/projects' && request.method === 'GET')) return error('METHOD_NOT_ALLOWED', 405);
   let upstream: URL;
   try {
     upstream = new URL(config.workerUrl);

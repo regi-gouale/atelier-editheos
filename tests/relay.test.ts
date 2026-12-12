@@ -41,12 +41,13 @@ describe('same-origin relay', () => {
     expect((await relay(request, config, send)).status).toBe(413); expect(send).not.toHaveBeenCalled();
   });
 });
-it('forwards only project creation and exact private project reads', async () => {
+it('forwards project creation, private listing and exact project reads', async () => {
   const send = vi.fn(async () => Response.json({ spaceId: 'example' }));
   expect((await relay(req('/api/v1/projects'), config, send)).status).toBe(200);
   const path = '/api/v1/projects/12345678-1234-1234-1234-123456789abc';
   expect((await relay(new Request(config.publicOrigin + path), config, send)).status).toBe(200);
   expect((await relay(req(path), config, send)).status).toBe(405);
   expect((await relay(new Request(config.publicOrigin + path + '/export'), config, send)).status).toBe(404);
-  expect(send).toHaveBeenCalledTimes(2);
+  expect((await relay(new Request(config.publicOrigin + '/api/v1/projects'), config, send)).status).toBe(200);
+  expect(send).toHaveBeenCalledTimes(3);
 });

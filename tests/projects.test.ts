@@ -86,3 +86,15 @@ it('rolls back receipt and space when book creation fails', async () => {
   await env.DB.prepare('DROP TRIGGER fail_book').run();
   expect((await request('/api/v1/projects', c, alice)).status).toBe(200);
 });
+it('lists only the current owner projects, with empty lists and no caching', async () => {
+  const fresh = await signup('project-empty@example.test');
+  expect(await (await request('/api/v1/projects', undefined, fresh.cookie)).json()).toEqual({ projects: [] });
+  expect((await request('/api/v1/projects')).status).toBe(401);
+  const a = await (await request('/api/v1/projects', command(), alice)).json();
+  const b = await (await request('/api/v1/projects', command(), bob)).json();
+  const response = await request('/api/v1/projects', undefined, alice);
+  expect(response.headers.get('cache-control')).toBe('no-store');
+  const { projects } = await response.json();
+  expect(projects.some((p: { spaceId: string }) => p.spaceId === a.spaceId)).toBe(true);
+  expect(projects.some((p: { spaceId: string }) => p.spaceId === b.spaceId)).toBe(false);
+});

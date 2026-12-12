@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState, type FormEvent } from 'react';
-type User = { name: string; email: string };
+import Projects from './projects';
+type User = { userId: string; name: string; email: string };
 export default function Account() {
   const [user, setUser] = useState<User | null>(null);
   const [mode, setMode] = useState<'sign-in' | 'sign-up'>('sign-in');
@@ -48,7 +49,7 @@ export default function Account() {
   return <div className="account">
     <p role="status" aria-live="polite">{message}</p>
     {user ? <><h2>Bienvenue, {user.name}</h2><p>{user.email}</p>
-      <p>Votre adresse n’est pas vérifiée. La création du livre sera disponible dans le prochain incrément.</p>
+      <Projects key={user.userId} userId={user.userId} />
       <button disabled={busy} onClick={signOut}>Se déconnecter</button></> : <>
       <div className="account-modes" aria-label="Accès au compte">
         <button disabled={busy} aria-pressed={mode === 'sign-in'} onClick={() => setMode('sign-in')}>Se connecter</button>

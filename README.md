@@ -117,3 +117,11 @@ par espace (2000 par défaut pour la démonstration). Ceci n'accorde aucune offr
 commerciale ; nombre de projets par compte et droits commerciaux restent à définir
 avant production. Aucun chapitre n'est créé implicitement. Le formulaire de projet,
 les champs enrichis, la modification du titre et le workflow restent à réaliser.
+
+### Création et liste web des projets
+
+Depuis `/compte`, créez un brouillon (titre facultatif, fuseau IANA), puis retrouvez
+les projets privés après rechargement. Une réponse perdue se reprend dans le même
+onglet via « Reprendre la création », sans seconde création. Le profil enrichi et
+l’éditeur ne sont pas encore reliés. Voir [preuves et limites](docs/project-web-validation.md).
+Test navigateur : `node scripts/test-project-browser.mjs` avec Next.js et Worker locaux.

@@ -20,7 +20,7 @@ form :focus-visible { outline: 3px solid #9d7421; outline-offset: 3px; }
 footer { margin-top: 40px; }
 .account { max-width: 480px; }
 .account label { margin-top: 20px; }
-.account p { overflow-wrap: anywhere; }
+.account p, .account li { overflow-wrap: anywhere; }
 .account button { padding: 12px 16px; font: inherit; border: 1px solid #355542; border-radius: 6px; cursor: pointer; }
 .account button:disabled { opacity: .7; cursor: wait; }
 .account-modes { display: flex; flex-wrap: wrap; gap: 12px; }
