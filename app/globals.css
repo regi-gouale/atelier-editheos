@@ -31,3 +31,8 @@ footer { margin-top: 40px; }
 .project-profile label span { font-size: .85rem; line-height: 1.5; }
 .project-profile dd { margin: 8px 0 20px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .project-profile button { margin-right: 8px; max-width: 100%; }
+
+.account fieldset { min-width: 0; margin: 20px 0; padding: 12px; border: 1px solid #87978b; }
+.account textarea { width: 100%; min-width: 0; resize: vertical; padding: 10px; font: inherit; border: 1px solid #87978b; border-radius: 6px; }
+.account button { max-width: 100%; }
+.account ol, .account ul { padding-left: 20px; }
