@@ -1,3 +1,5 @@
+import { EditorialStore } from '../server/editorial';
+import { EditorialError } from '../domain/editorial';
 import { createAuth, type Env } from './auth';
 import { ProjectStore } from '../server/projects';
 import { ChapterStore } from '../server/chapters';
@@ -38,6 +40,23 @@ export default {
         if (!session) return json({ error: 'UNAUTHORIZED' }, 401);
         return json({ userId: session.user.id, name: session.user.name,
           email: session.user.email, emailVerified: session.user.emailVerified });
+      }
+      const editorialRoute = path.match(/^\/api\/v1\/chapters\/([a-f0-9-]{36})\/editorial(?:\/(history))?$/);
+      if (path === '/api/v1/editorial' || editorialRoute) {
+        const session = await auth.api.getSession({ headers: request.headers });
+        if (!session) return json({ error: 'UNAUTHORIZED' }, 401);
+        const store = new EditorialStore(env.DB);
+        if (path === '/api/v1/editorial') return request.method === 'GET'
+          ? json(await store.dashboard(session.user.id)) : json({ error: 'METHOD_NOT_ALLOWED' }, 405);
+        const [, chapterId, history] = editorialRoute!;
+        if (request.method === 'GET') return json(history
+          ? await store.history(chapterId, session.user.id) : await store.read(chapterId, session.user.id));
+        if (request.method !== 'POST' || history) return json({ error: 'METHOD_NOT_ALLOWED' }, 405);
+        const bytes = await request.text();
+        if (new TextEncoder().encode(bytes).length > 131072) return json({ error: 'BODY_TOO_LARGE' }, 413);
+        let body: unknown;
+        try { body = JSON.parse(bytes); } catch { return json({ error: 'INVALID_COMMAND' }, 400); }
+        return json(await store.execute(chapterId, session.user.id, body));
       }
       const chapterRoute = path.match(/^\/api\/v1\/projects\/([a-f0-9-]{36})\/chapters(?:\/(order|[a-f0-9-]{36})(\/plan)?)?$/);
       if (chapterRoute) {
@@ -87,7 +106,7 @@ export default {
       }
       return json({ error: 'NOT_FOUND' }, 404);
     } catch (error) {
-      if (error instanceof ManuscriptError) return json({ error: error.code }, error.status);
+      if (error instanceof ManuscriptError || error instanceof EditorialError) return json({ error: error.code }, error.status);
       // No request body, cookie, credential, or internal exception is returned.
       return json({ error: 'INTERNAL_ERROR' }, 500);
     }
