@@ -21,7 +21,7 @@ npm run typecheck
 npm start
 ```
 
-Les commandes `worker`, `db:migrate`, `test` et `test:e2e` sont des réservations du manifeste initial ; leurs configurations et suites ne sont pas encore livrées. Better Auth, Kysely et Zod sont installés mais pas encore intégrés.
+Les commandes `worker`, `db:migrate` et `test:e2e` sont des réservations du manifeste initial ; leurs configurations et suites ne sont pas encore livrées. Better Auth, Kysely et Zod sont installés mais pas encore intégrés.
 
 ## Suite du développement autorisé
 
@@ -45,3 +45,15 @@ Mise à jour vérifiée le 12 décembre 2026 : toutes les dépendances directes 
 `npm audit --json` ne signale aucune vulnérabilité connue, dépendances de développement incluses. Ce résultat est ponctuel et ne garantit pas l’absence de failles inconnues. La compilation de production et le contrôle TypeScript passent avec les nouvelles versions. Les fonctionnalités P1 non implémentées ne sont pas couvertes par ces contrôles.
 
 Pour chaque nouvelle dépendance ou mise à jour, consulter la version stable sur npm, vérifier les contraintes de compatibilité, enregistrer une version exacte et committer `package-lock.json`. Réinstaller avec `npm ci`, puis exécuter `npm audit`, `npm outdated`, `npm run build` et `npm run typecheck`, ainsi que les tests métier disponibles. Ne pas utiliser `--force` ou `--legacy-peer-deps` pour masquer un conflit.
+
+## Premier moteur métier — progression
+
+`src/domain/progress.ts` contient les fonctions pures de qualification de l’activité,
+projection des événements conservés, série sur calendrier, objectif quotidien et
+vérification du quota manuscrit. `npm test` exécute six tests, dont le corpus E10
+v0.8 complet. Voir [le rapport et ses limites](docs/progress-validation.md).
+
+Ces fonctions ne sont pas encore raccordées à une API, à Better Auth ou à D1.
+La projection déduplique des événements déjà confirmés ; elle ne remplace pas
+l’idempotence transactionnelle des mutations. Les scripts Worker et migrations
+restent à construire. Les dépendances ne changent pas dans cet incrément.
