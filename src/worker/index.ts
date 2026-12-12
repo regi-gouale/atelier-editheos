@@ -38,19 +38,20 @@ export default {
         return json({ userId: session.user.id, name: session.user.name,
           email: session.user.email, emailVerified: session.user.emailVerified });
       }
-      if (path === '/api/v1/projects' || /^\/api\/v1\/projects\/[a-f0-9-]{36}(?:\/title)?$/.test(path)) {
+      if (path === '/api/v1/projects' || /^\/api\/v1\/projects\/[a-f0-9-]{36}(?:\/(?:title|profile))?$/.test(path)) {
         const session = await auth.api.getSession({ headers: request.headers });
         if (!session) return json({ error: 'UNAUTHORIZED' }, 401);
         const store = new ProjectStore(env.DB);
         if (path === '/api/v1/projects' && request.method === 'GET')
           return json(await store.list(session.user.id));
-        if (path !== '/api/v1/projects' && !path.endsWith('/title') && request.method === 'GET')
+        if (path !== '/api/v1/projects' && !path.endsWith('/title') && !path.endsWith('/profile') && request.method === 'GET')
           return json(await store.read(path.split('/').at(-1)!, session.user.id));
-        if ((path === '/api/v1/projects' || path.endsWith('/title')) && request.method === 'POST') {
+        if ((path === '/api/v1/projects' || path.endsWith('/title') || path.endsWith('/profile')) && request.method === 'POST') {
           const bytes = await request.text();
-          if (new TextEncoder().encode(bytes).length > 16384) return json({ error: 'BODY_TOO_LARGE' }, 413);
+          if (new TextEncoder().encode(bytes).length > (path.endsWith('/profile') ? 524288 : 16384)) return json({ error: 'BODY_TOO_LARGE' }, 413);
           let body: unknown;
           try { body = JSON.parse(bytes); } catch { return json({ error: 'INVALID_COMMAND' }, 400); }
+          if (path.endsWith('/profile')) return json(await store.saveProfile(path.split('/')[4], session.user.id, body));
           if (path.endsWith('/title')) return json(await store.rename(path.split('/')[4], session.user.id, body));
           return json(await store.create(session.user.id, body, Number(env.DEMO_MANUSCRIPT_QUOTA ?? 2000)), 200);
         }

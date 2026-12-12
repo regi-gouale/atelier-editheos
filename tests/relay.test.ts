@@ -59,3 +59,13 @@ it('forwards title mutation only by POST with the exact origin', async () => {
   expect((await relay(new Request(config.publicOrigin + path), config, send)).status).toBe(405);
   expect(send).toHaveBeenCalledTimes(1);
 });
+it('forwards large profile drafts while retaining origin, method and transport limits', async () => {
+  const path = '/api/v1/projects/12345678-1234-1234-1234-123456789abc/profile';
+  const send = vi.fn(async () => Response.json({ bookRevision: 1 }));
+  const post = (body: string) => new Request(config.publicOrigin + path, { method: 'POST', headers: { origin: config.publicOrigin }, body });
+  expect((await relay(post('x'.repeat(20000)), config, send)).status).toBe(200);
+  expect((await relay(post('x'.repeat(524289)), config, send)).status).toBe(413);
+  expect((await relay(req(path, 'https://foreign.test'), config, send)).status).toBe(403);
+  expect((await relay(new Request(config.publicOrigin + path), config, send)).status).toBe(405);
+  expect(send).toHaveBeenCalledTimes(1);
+});

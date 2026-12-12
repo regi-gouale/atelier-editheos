@@ -30,7 +30,7 @@ async function signup(email: string) {
 }
 beforeAll(async () => {
   await open();
-  for (const file of ['0001_manuscript.sql', '0002_auth.sql', '0003_projects.sql', '0004_project_titles.sql']) {
+  for (const file of ['0001_manuscript.sql', '0002_auth.sql', '0003_projects.sql', '0004_project_titles.sql', '0005_project_profiles.sql']) {
     const statements = readFileSync('migrations/' + file, 'utf8').replace(/^\s*--.*$/gm, '')
       .match(/CREATE TRIGGER[\s\S]*?\nEND;|(?:PRAGMA|CREATE TABLE|CREATE INDEX|CREATE UNIQUE INDEX)[\s\S]*?;/gi)!;
     await env.DB.batch(statements.map(sql => env.DB.prepare(sql)));
@@ -142,4 +142,51 @@ it('validates title mutations and rolls back title, revision and receipt on stor
   } finally { await env.DB.prepare('DROP TRIGGER fail_title').run(); }
   expect((await request(route + '/title', c, alice)).status).toBe(200);
   expect(await (await request(route, undefined, alice)).json()).toMatchObject({ title: '', bookRevision: 1 });
+});
+
+it('saves incomplete and oversized profile drafts once, preserving quota and activity across restart', async () => {
+  const { emptyProfile } = await import('../src/server/projects');
+  const project = await (await request('/api/v1/projects', command(), alice)).json();
+  const route = '/api/v1/projects/' + project.spaceId;
+  expect(await (await request(route, undefined, alice)).json()).toMatchObject({ profile: emptyProfile });
+  const profile = { ...emptyProfile, subject: 'sujet '.repeat(2001), targetReader: 'lecteur '.repeat(1001), targetWords: 45000 };
+  const c = { mutationId: crypto.randomUUID(), expectedRevision: 0, profile };
+  expect((await request(route + '/profile', c)).status).toBe(401);
+  expect((await request(route + '/profile', c, bob)).status).toBe(404);
+  const results = await Promise.all([request(route + '/profile', c, alice), request(route + '/profile', c, alice)]);
+  expect(results.map(r => r.status)).toEqual([200, 200]);
+  const receipt = await results[0].json();
+  expect(await results[1].json()).toEqual(receipt);
+  expect(receipt).toMatchObject({ profile, bookRevision: 1, counts: { subjectWords: 2001, targetReaderWords: 1001 } });
+  expect((await request(route + '/profile', { ...c, profile: emptyProfile }, alice)).status).toBe(409);
+  const race = await Promise.all([
+    request(route + '/profile', { ...c, mutationId: crypto.randomUUID(), expectedRevision: 1 }, alice),
+    request(route + '/title', { mutationId: crypto.randomUUID(), expectedRevision: 1, title: 'Concurrent' }, alice),
+  ]);
+  expect(race.map(r => r.status).sort()).toEqual([200, 412]);
+  await platform.dispose(); await open();
+  expect(await (await request(route + '/profile', c, alice)).json()).toEqual(receipt);
+  expect(await (await request(route, undefined, alice)).json()).toMatchObject({ profile, bookRevision: 2, manuscriptQuota: 2000 });
+  expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM manuscript_events WHERE space_id=?').bind(project.spaceId).first()).toEqual({ n: 0 });
+  await env.DB.prepare('UPDATE spaces SET owner_id=? WHERE id=?').bind('revoked', project.spaceId).run();
+  expect((await request(route + '/profile', c, alice)).status).toBe(404);
+}, 30_000);
+it('rejects invalid profile commands and rolls back profile, revision and receipt on failure', async () => {
+  const { emptyProfile } = await import('../src/server/projects');
+  const project = await (await request('/api/v1/projects', command(), alice)).json();
+  const route = '/api/v1/projects/' + project.spaceId;
+  const c = { mutationId: crypto.randomUUID(), expectedRevision: 0, profile: emptyProfile };
+  for (const extra of [{ targetWords: -1 }, { targetDate: '2027-02-30' }, { ownerId: 'bob' }])
+    expect((await request(route + '/profile', { ...c, profile: { ...emptyProfile, ...extra } }, alice)).status).toBe(400);
+  expect((await request(route + '/profile', c, alice, { Origin: 'https://foreign.test' })).status).toBe(403);
+  expect((await request(route + '/profile', undefined, alice)).status).toBe(405);
+  expect((await request(route + '/profile', { ...c, padding: 'x'.repeat(524288) }, alice)).status).toBe(413);
+  await env.DB.prepare("CREATE TRIGGER fail_profile BEFORE UPDATE ON books BEGIN SELECT RAISE(ABORT,'test failure'); END").run();
+  try {
+    expect((await request(route + '/profile', c, alice)).status).toBe(500);
+    expect(await (await request(route, undefined, alice)).json()).toMatchObject({ bookRevision: 0, profile: emptyProfile });
+    for (const table of ['project_profiles', 'project_profile_mutations'])
+      expect(await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE space_id=?`).bind(project.spaceId).first()).toEqual({ n: 0 });
+  } finally { await env.DB.prepare('DROP TRIGGER fail_profile').run(); }
+  expect((await request(route + '/profile', c, alice)).status).toBe(200);
 });
