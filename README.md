@@ -2,7 +2,7 @@
 
 ## État réel de cette première publication
 
-Socle Next.js et page d’accueil en français. Dépendances initiales conservées depuis l’espace de travail. Cette publication n’est pas la livraison P1 : compte, Worker/D1, migrations, éditeur, sauvegarde durable et workflow éditorial restent à implémenter. Aucun déploiement public effectué.
+Socle Next.js et page d’accueil en français. Dépendances mises à jour vers les versions stables publiées sur npm, avec versions exactes et verrouillage reproductible. Cette publication n’est pas la livraison P1 : compte, Worker/D1, migrations, éditeur, sauvegarde durable et workflow éditorial restent à implémenter. Aucun déploiement public effectué.
 
 ## Démarrage local
 
@@ -37,3 +37,11 @@ Les références de conception restent dans les documents Paperclip de la tâche
 ## Vérification de cette publication
 
 Le 12 décembre 2026, sous Node.js 24.22.3 : `npm run build` et `npm run typecheck` réussis. Serveur de production démarré localement ; réponse HTTP de la page et langue française vérifiées. Aucun test métier/API ni parcours navigateur mobile exécuté à ce stade. Aucun essai physique.
+
+## Maintenance des dépendances
+
+Mise à jour vérifiée le 12 décembre 2026 : toutes les dépendances directes correspondent au tag stable `latest` du registre npm (`npm outdated --json` retourne `{}`). Les préversions ne sont pas sélectionnées. Next.js 16.5.1, React 19.3.1, Better Auth 1.7.30 et TypeScript 7.0.2 sont notamment installés.
+
+`npm audit --json` ne signale aucune vulnérabilité connue, dépendances de développement incluses. Ce résultat est ponctuel et ne garantit pas l’absence de failles inconnues. La compilation de production et le contrôle TypeScript passent avec les nouvelles versions. Les fonctionnalités P1 non implémentées ne sont pas couvertes par ces contrôles.
+
+Pour chaque nouvelle dépendance ou mise à jour, consulter la version stable sur npm, vérifier les contraintes de compatibilité, enregistrer une version exacte et committer `package-lock.json`. Réinstaller avec `npm ci`, puis exécuter `npm audit`, `npm outdated`, `npm run build` et `npm run typecheck`, ainsi que les tests métier disponibles. Ne pas utiliser `--force` ou `--legacy-peer-deps` pour masquer un conflit.
