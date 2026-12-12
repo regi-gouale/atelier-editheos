@@ -175,3 +175,13 @@ workflow éditorial qui reste à construire.
 ### Réordonnancement serveur
 
 `POST /api/v1/projects/{spaceId}/chapters/order` accepte `{ mutationId, expectedRevision, chapterIds }` : liste complète des identifiants dans le nouvel ordre. La migration `0008_chapter_order.sql` applique les rangs et le reçu atomiquement, sans modifier texte ni activité. Rejouer exactement la même commande après une réponse perdue ; une nouvelle intention sur une révision périmée reçoit 412. Les commandes de déplacement dans l’interface restent à réaliser. Voir `docs/chapter-order-validation.md`.
+
+### Correctifs de recette QA-01 / QA-02
+
+La livraison de correction ajoute `0014_editorial_history.sql` après les migrations
+Web 0001–0013. Ne pas utiliser la migration 0009 éditoriale du renfort.
+La sauvegarde identique crée une nouvelle révision et remet le chapitre en cours
+(sauf correction déjà demandée), avec nouvelle soumission et revue nécessaires.
+L’historique affiche l’identifiant stable du compte, la date et la révision du texte,
+y compris pour les changements de titre. Une métadonnée historique absente reste
+explicitement non renseignée, sans reconstitution. Voir `docs/qa-corrections.md`.

@@ -14,7 +14,9 @@ export default function Account() {
     if (!response.ok) throw new Error();
     setUser(await response.json()); setMessage('Session active.');
   }
-  useEffect(() => { loadSession().catch(() => setMessage('Service indisponible. Réessayez dans quelques instants.'))
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('mode') === 'sign-up') setMode('sign-up');
+    loadSession().catch(() => setMessage('Service indisponible. Réessayez dans quelques instants.'))
     .finally(() => setBusy(false)); }, []);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

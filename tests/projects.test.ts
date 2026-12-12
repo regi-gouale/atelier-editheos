@@ -30,9 +30,9 @@ async function signup(email: string) {
 }
 beforeAll(async () => {
   await open();
-  for (const file of ['0001_manuscript.sql', '0002_auth.sql', '0003_projects.sql', '0004_project_titles.sql', '0005_project_profiles.sql', '0006_chapter_creation.sql', '0007_chapter_plan_updates.sql', '0008_chapter_order.sql', '0009_project_dossiers.sql', '0010_editorial.sql','0011_writing_calendar.sql','0012_editorial_outbox.sql']) {
+  for (const file of ['0001_manuscript.sql', '0002_auth.sql', '0003_projects.sql', '0004_project_titles.sql', '0005_project_profiles.sql', '0006_chapter_creation.sql', '0007_chapter_plan_updates.sql', '0008_chapter_order.sql', '0009_project_dossiers.sql', '0010_editorial.sql','0011_writing_calendar.sql','0012_editorial_outbox.sql','0013_editorial_reconciliation.sql','0014_editorial_history.sql']) {
     const statements = readFileSync('migrations/' + file, 'utf8').replace(/^\s*--.*$/gm, '')
-      .match(/CREATE TRIGGER[\s\S]*?\nEND;|(?:PRAGMA|CREATE TABLE|CREATE INDEX|CREATE UNIQUE INDEX)[\s\S]*?;/gi)!;
+      .match(/CREATE TRIGGER[\s\S]*?\nEND;|(?:PRAGMA|DROP TRIGGER|CREATE TABLE|CREATE INDEX|CREATE UNIQUE INDEX)[\s\S]*?;/gi)!;
     await env.DB.batch(statements.map(sql => env.DB.prepare(sql)));
   }
   alice = (await signup('project-alice@example.test')).cookie;
@@ -464,7 +464,7 @@ it('enforces editorial assignments, closed transitions, threads, resubmission an
  await transition('Validé',bob,'',409);await transition('Correction demandée',bob);
  await request(chapter,{mutationId:crypto.randomUUID(),expectedRevision:s.revision,content:'Texte fictif corrigé.'},alice);
  expect((await state()).document.state).toBe('Correction demandée');
- await transition('Corrigé',alice,'',422);await transition('Corrigé');await transition('Validé',bob,'',409);await transition('Correction demandée',bob,'Motif',409);
+ await transition('Corrigé',alice,'',422);await transition('Corrigé',alice,'Traitement global seul',422);s=await state();t=s.document.threads[0];await mutate({action:'signal',threadId:t.id,expectedThreadVersion:t.version,text:''});await transition('Corrigé');await transition('Validé',bob,'',409);await transition('Correction demandée',bob,'Motif',409);
  await transition('À analyser par l’éditeur');s=await state();t=s.document.threads[0];
  await mutate({action:'close',threadId:t.id,expectedThreadVersion:t.version,text:'Résolution examinée'},bob);
  await transition('Validé',bob,'',409);s=await state();t=s.document.threads[0];
@@ -473,7 +473,7 @@ it('enforces editorial assignments, closed transitions, threads, resubmission an
  const replay=await request(review,decision.c,bob);expect(replay.status).toBe(200);expect(await replay.json()).toEqual(decision.result);
  s=await state();t=s.document.threads[0];await mutate({action:'reopen',threadId:t.id,expectedThreadVersion:t.version,text:'Nouvelle question auteur'});
  expect((await state()).document.state).toBe('Correction demandée');expect((await state()).document.validatedRevision).toBeNull();
- await transition('Corrigé');await transition('En cours');expect((await state()).document.threads[0].signals).toHaveLength(1);
+ await transition('Corrigé');await transition('En cours');expect((await state()).document.threads[0].signals).toHaveLength(2);
  await env.DB.prepare('DELETE FROM editorial_assignments WHERE space_id=? AND editor_id=?').bind(spaceId,bobId).run();
  expect((await request(review,decision.c,bob)).status).toBe(404);expect((await request(review,undefined,bob)).status).toBe(404);
 },30000);
@@ -514,4 +514,94 @@ it('rolls back editorial decisions with outbox failure and invalidates validatio
  const list=await (await request(root+'/chapters',undefined,alice)).json();expect((await request(chapter+'/plan',{mutationId:crypto.randomUUID(),expectedRevision:list.bookRevision,title:'Titre modifié',objective:'Objectif',ideas:['Un','Deux'],targetWords:1000},alice)).status).toBe(200);
  expect((await state()).document).toMatchObject({state:'En cours',validatedRevision:null});
  await platform.dispose();await open();expect((await state()).document.state).toBe('En cours');expect((await state()).document.history.some((h:{action:string})=>h.action==='title_changed')).toBe(true);
+},30000);
+it('rejects a concurrent assignment revocation at commit without review, receipt or outbox writes',async()=>{
+ const {EditorialStore}=await import('../src/server/editorial');
+ const {spaceId}=await (await request('/api/v1/projects',command(),alice)).json();const root=`/api/v1/projects/${spaceId}`;
+ const {chapterId}=await (await request(root+'/chapters',{mutationId:crypto.randomUUID(),expectedRevision:0,title:'Course',objective:'',ideas:[],targetWords:1000},alice)).json();
+ const bobId=(await (await request('/api/v1/me',undefined,bob)).json()).userId;
+ await env.DB.prepare('INSERT INTO editorial_assignments VALUES(?,?,1)').bind(spaceId,bobId).run();
+ const store=new EditorialStore(env.DB),before=await store.read(spaceId,chapterId,bobId);
+ const c={mutationId:crypto.randomUUID(),expectedRevision:before.revision,expectedVersion:before.version,action:'thread',kind:'Question',start:0,end:1,quote:'X',text:'Question'};
+ // Seed text before racing the write, then obtain the fresh versions.
+ await request(root+'/chapters/'+chapterId,{mutationId:crypto.randomUUID(),expectedRevision:0,content:'X'},alice);
+ const s=await store.read(spaceId,chapterId,bobId);c.expectedRevision=s.revision;c.expectedVersion=s.version;
+ const racing=new EditorialStore({prepare:sql=>env.DB.prepare(sql),batch:async statements=>{
+  await env.DB.prepare('UPDATE editorial_assignments SET can_decide=0 WHERE space_id=?').bind(spaceId).run();return env.DB.batch(statements as Parameters<D1Database['batch']>[0]);
+ }});
+ await expect(racing.mutate(spaceId,chapterId,bobId,c)).rejects.toMatchObject({status:404});
+ const authorId=(await (await request('/api/v1/me',undefined,alice)).json()).userId;
+ expect((await store.read(spaceId,chapterId,authorId)).document).toEqual(s.document);
+ expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM editorial_mutations WHERE mutation_id=?').bind(c.mutationId).first()).toEqual({n:0});
+ expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM editorial_outbox WHERE mutation_id=?').bind(c.mutationId).first()).toEqual({n:0});
+});
+it('invalidates title anchors and identical-text revisions while preserving history and original receipts',async()=>{
+ const {spaceId}=await (await request('/api/v1/projects',command(),alice)).json();const root=`/api/v1/projects/${spaceId}`;
+ const {chapterId}=await (await request(root+'/chapters',{mutationId:crypto.randomUUID(),expectedRevision:0,title:'Original',objective:'',ideas:[],targetWords:1000},alice)).json();const path=root+'/chapters/'+chapterId;
+ await request(path,{mutationId:crypto.randomUUID(),expectedRevision:0,content:'Bonjour 🌍'},alice);
+ const state=async()=>await (await request(path+'/review',undefined,alice)).json();let s=await state();
+ const c={mutationId:crypto.randomUUID(),expectedRevision:s.revision,expectedVersion:s.version,action:'thread',kind:'Question',anchorUnit:'codepoint',start:8,end:9,quote:'🌍',text:'Question'};
+ const receipt=await (await request(path+'/review',c,alice)).json();
+ const project=await (await request(root,undefined,alice)).json();
+ expect((await request(path+'/plan',{mutationId:crypto.randomUUID(),expectedRevision:project.bookRevision,title:'Modifié',objective:'',ideas:[],targetWords:1000},alice)).status).toBe(200);
+ s=await state();expect(s.document.threads[0].anchorVerifiedRevision).toBeNull();expect(s.document.history.some((h:any)=>h.action==='title_changed')).toBe(true);
+ expect(await (await request(path+'/review',c,alice)).json()).toEqual(receipt);
+ await request(path,{mutationId:crypto.randomUUID(),expectedRevision:s.revision,content:'Bonjour 🌍'},alice);
+ s=await state();expect(s.document.state).toBe('En cours');expect(s.document.history.some((h:any)=>h.action==='revision_changed')).toBe(true);
+ await platform.dispose();await open();expect((await state()).document).toEqual(s.document);
+},30000);
+it('a newly committed discussion prevents a stale validation and conflicting replay stays rejected',async()=>{
+ const {spaceId}=await (await request('/api/v1/projects',command(),alice)).json();const root=`/api/v1/projects/${spaceId}`;
+ const {chapterId}=await (await request(root+'/chapters',{mutationId:crypto.randomUUID(),expectedRevision:0,title:'Concurrence',objective:'',ideas:[],targetWords:1000},alice)).json();const path=root+'/chapters/'+chapterId;
+ await request(path,{mutationId:crypto.randomUUID(),expectedRevision:0,content:'Texte'},alice);
+ const bobId=(await (await request('/api/v1/me',undefined,bob)).json()).userId;await env.DB.prepare('INSERT INTO editorial_assignments VALUES(?,?,1)').bind(spaceId,bobId).run();
+ const state=async()=>await (await request(path+'/review',undefined,alice)).json();
+ for(const to of ['Écrit','À relire par l’auteur','À analyser par l’éditeur']){const s=await state();expect((await request(path+'/review',{mutationId:crypto.randomUUID(),expectedRevision:s.revision,expectedVersion:s.version,action:'transition',to,reason:''},alice)).status).toBe(200);}
+ const s=await state(),common={expectedRevision:s.revision,expectedVersion:s.version};
+ const validation={...common,mutationId:crypto.randomUUID(),action:'transition',to:'Validé',reason:''};
+ const thread={...common,mutationId:crypto.randomUUID(),action:'thread',kind:'Question',start:0,end:5,quote:'Texte',text:'Question concurrente'};
+ expect((await request(path+'/review',thread,alice)).status).toBe(200);
+ expect((await request(path+'/review',validation,bob)).status).toBe(412);
+ expect((await request(path+'/review',{...thread,text:'Autre intention'},alice)).status).toBe(409);
+ expect((await state()).document.validatedRevision).toBeNull();
+});
+it('QA-01 revalidates an identical saved revision; QA-02 attributes events and preserves legacy metadata',async()=>{
+ const {spaceId}=await (await request('/api/v1/projects',command(),alice)).json();const root=`/api/v1/projects/${spaceId}`;
+ const {chapterId}=await (await request(root+'/chapters',{mutationId:crypto.randomUUID(),expectedRevision:0,title:'Original',objective:'',ideas:[],targetWords:1000},alice)).json();const path=root+'/chapters/'+chapterId,review=path+'/review';
+ const aliceId=(await (await request('/api/v1/me',undefined,alice)).json()).userId;
+ const bobId=(await (await request('/api/v1/me',undefined,bob)).json()).userId;
+ await env.DB.prepare('INSERT INTO editorial_assignments VALUES(?,?,1)').bind(spaceId,bobId).run();
+ const state=async()=>await (await request(review,undefined,alice)).json();
+ const transition=async(to:string,cookie=alice)=>{const s=await state();const c={mutationId:crypto.randomUUID(),expectedRevision:s.revision,expectedVersion:s.version,action:'transition',to,reason:'Revue fictive'};const r=await request(review,c,cookie);expect(r.status,await r.clone().text()).toBe(200);return c;};
+ await request(path,{mutationId:crypto.randomUUID(),expectedRevision:0,content:'Texte'},alice);
+ for(const to of ['Écrit','À relire par l’auteur','À analyser par l’éditeur'])await transition(to);
+ await transition('Validé',bob);
+ const before=(await state()).document.history;
+ const save={mutationId:crypto.randomUUID(),expectedRevision:1,content:'Texte'};
+ expect((await request(path,save,alice)).status).toBe(200);
+ let s=await state();expect(s).toMatchObject({revision:2,document:{state:'En cours',submittedRevision:null,validatedRevision:null}});
+ expect(s.document.history.slice(0,-1)).toEqual(before);
+ expect(s.document.history.at(-1)).toMatchObject({action:'revision_changed',actor:aliceId,revision:2});
+ expect((await (await request('/api/v1/editorial',undefined,bob)).json()).projects.find((p:any)=>p.spaceId===spaceId).chapters[0].state).toBe('En cours');
+ await request(path,save,alice);expect((await state()).document.history).toEqual(s.document.history);
+ for(const to of ['Écrit','À relire par l’auteur','À analyser par l’éditeur'])await transition(to);
+ await transition('Validé',bob);await transition('Prêt pour publication',bob);
+ expect((await state()).document).toMatchObject({state:'Prêt pour publication',validatedRevision:2,submittedRevision:2});
+ const project=await (await request(root,undefined,alice)).json();
+ expect((await request(path+'/plan',{mutationId:crypto.randomUUID(),expectedRevision:project.bookRevision,title:'Titre changé',objective:'',ideas:[],targetWords:1000},alice)).status).toBe(200);
+ s=await state();expect(s.document.history.at(-1)).toMatchObject({action:'title_changed',actor:aliceId,revision:2});
+ for(const h of s.document.history){expect([aliceId,bobId]).toContain(h.actor);expect(typeof h.revision).toBe('number');expect(Number.isNaN(Date.parse(h.at))).toBe(false);}
+ expect((await (await request(review,undefined,bob)).json()).document.history).toEqual(s.document.history);
+ expect((await request(review)).status).toBe(401);
+ await env.DB.prepare('UPDATE editorial_assignments SET can_decide=0 WHERE space_id=?').bind(spaceId).run();expect((await request(review,undefined,bob)).status).toBe(404);
+ // Historical metadata stays absent after applying the additive migration to an existing base.
+ const legacy={action:'title_changed',at:'2026-01-01T00:00:00Z'};
+ await env.DB.prepare("UPDATE chapter_reviews SET document=json_insert(document,'$.history[#]',json(?)) WHERE space_id=? AND chapter_id=?").bind(JSON.stringify(legacy),spaceId,chapterId).run();
+ const preserved=(await state()).document;
+ const sql=readFileSync('migrations/0014_editorial_history.sql','utf8').replace(/^\s*--.*$/gm,'').match(/CREATE TRIGGER[\s\S]*?\nEND;|DROP TRIGGER[\s\S]*?;/gi)!;
+ await env.DB.batch(sql.map(s=>env.DB.prepare(s)));expect((await state()).document).toEqual(preserved);
+ // Direct maintenance has no authenticated command: do not attribute it to the last writer.
+ await env.DB.prepare('UPDATE chapter_plans SET title=? WHERE space_id=? AND chapter_id=?').bind('Maintenance',spaceId,chapterId).run();
+ expect((await state()).document.history.at(-1)).toMatchObject({action:'title_changed',actor:null,revision:2});
+ await platform.dispose();await open();expect((await state()).document.history).toContainEqual(legacy);
 },30000);

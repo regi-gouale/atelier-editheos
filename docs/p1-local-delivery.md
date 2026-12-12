@@ -1,3 +1,5 @@
+> Mise à jour de recette : voir `docs/qa-corrections.md`. La cible courante ajoute 0014 après la base rapprochée 0013 ; les résultats ci-dessous restent ceux de leur exécution historique.
+
 # P1 local de L’Atelier — dossier de livraison
 
 Cette livraison poursuit le socle publié en be261aa5. Données fictives uniquement. Aucun déploiement public, paiement, message externe ou essai physique n’est effectué. Les preuves et limites de chaque incrément antérieur restent dans `docs/`.
@@ -8,7 +10,7 @@ Cette livraison poursuit le socle publié en be261aa5. Données fictives uniquem
 - Mon livre : profil, lecteur unique, titre modifiable ; texte et identifiants conservés.
 - Plan : création/modification, déplacement clavier par boutons Monter/Descendre, confirmation d’une structure complète avec nombre exact, titre/objectif/deux ou trois idées/volume positif. Somme des objectifs et objectif livre affichés dans l’instantané, sans redistribution automatique. Une nouvelle confirmation ne supprime aucun chapitre.
 - Candidature : textes G03 et expérience E09, brouillon incomplet sauvegardable, limites sujet/lecteur de 2 000/1 000 mots à soumission, instantané immuable du projet et du lecteur, navigation haute/basse après sauvegarde sans soumission implicite. Comparaison serveur et conservation locale après conflit ; téléchargement volontaire des réponses. Il n’existe pas de données de l’ancienne plateforme dans cette base : aucune migration de réponses historiques n’est prétendue exécutée.
-- Workflow : neuf états, matrice fermée v0.8, retraits explicites, resoumission de Corrigé obligatoire, motif/retour éditorial et réponse de traitement, historique, validation liée à la révision. Texte ou titre modifié rend la validation obsolète. Une sauvegarde de même texte conserve l’activité à zéro ; si sa révision augmente, la validation ancienne est affichée comme ancienne et doit être réexaminée.
+- Workflow : neuf états, matrice fermée v0.8, retraits explicites, resoumission de Corrigé obligatoire, motif/retour éditorial et réponse de traitement, historique, validation liée à la révision. Texte ou titre modifié rend la validation obsolète. Une sauvegarde de même texte conserve l’activité à zéro ; si sa révision augmente, la soumission et la validation sont invalidées explicitement et une nouvelle revue est nécessaire.
 - Fils publics ancrés à une sélection exacte : réponses, signalement auteur, clôture réservée à l’éditeur affecté, réouverture motivée et examen explicite d’une ancre ancienne. Les signaux de traitement ne lèvent aucun verrou. Nouvelle discussion ou réouverture après validation passe atomiquement à Correction demandée. Aucune suggestion ne modifie le texte.
 - Espace éditeur : uniquement les affectations actives, volume, états, suivi d’écriture, dernière ouverture de session, dernier chapitre écrit, fils en attente et commandes de revue. Les ouvertures de session ne sont pas de l’activité d’écriture. Les notes privées et la supervision complète ne sont pas implémentées dans ce socle.
 - Progression : volume global/chapitre, objectif personnel distinct du quota, pourcentage explicite, jours écrits et semaine courante, variation nette aujourd’hui, chapitres déclarés écrits/restants. Calendrier durable, jours choisis, fuseau du projet, jours de repos, zéro jour sans division ; cible du jour calculée sur le volume au début du jour, moyenne restante séparée. Le premier planning est applicable aujourd’hui, les changements demain. La référence initiale d’avance/retard reste conservée. Modifier le volume cible du profil nécessite explicitement de reprogrammer le calendrier pour changer sa cible.
@@ -16,7 +18,7 @@ Cette livraison poursuit le socle publié en be261aa5. Données fictives uniquem
 
 ## Persistance, autorisations et concurrence
 
-Migrations additives 0009–0012. Aucune purge ni suppression de données historiques. Les reçus de commandes sont durables et sans expiration automatique. Les triggers SQL recontrôlent propriétaire/affectation, clé et empreinte, révision et version dans la transaction. L’état, le reçu et l’événement éditorial sortant sont atomiques. Aucun envoi email/SMS n’est branché sur cette file.
+Migrations additives Web 0009–0013 ; ne pas appliquer la migration éditoriale 0009 du renfort. Aucune purge ni suppression de données historiques. Les reçus de commandes sont durables et sans expiration automatique. Les triggers SQL recontrôlent propriétaire/affectation, clé et empreinte, révision et version dans la transaction. L’état, le reçu et l’événement éditorial sortant sont atomiques. Aucun envoi email/SMS n’est branché sur cette file.
 
 Le workflow utilise une version monotone commune pour les états et fils : elle invalide toute commande fondée sur une revue ancienne, en plus de la révision textuelle et de la version propre du fil. Ce verrou commun est plus conservateur que deux compteurs indépendants. Les rangs utilisent le contrat déjà livré. Les routes de dossier et calendrier comparent la révision du livre ; un changement concurrent impose comparaison/reprise, jamais écrasement silencieux.
 
@@ -66,6 +68,6 @@ Les scripts navigateur nécessitent Next et Worker locaux déjà démarrés. Le 
 
 Ce dossier ne déclare pas une qualification de production. Les appareils physiques, D1 distant, restauration de sauvegarde externe, intégrations fournisseurs et recette indépendante restent à qualifier séparément.
 
-## État de la demande de renfort
+## Rapprochement du renfort
 
-Une demande de seconde personne a été adressée à Nehemie sur la coordination, conformément à la consigne client. Aucune embauche ni affectation supplémentaire n’a été confirmée pendant cette livraison. Le développement local a continué ; aucune dépense n’a été engagée. 
+Le renfort BQS Architecture a été attribué et livré sur [IGG-41](/IGG/issues/IGG-41#document-integration), commit de41da1. La mention précédente d’affectation non confirmée était erronée. Les modèles et tests ont été comparés : le modèle Web est conservé, avec apports adaptés du renfort. Voir `docs/editorial-reconciliation.md` et le [rapport de rapprochement](/IGG/issues/IGG-36#document-editorial-reconciliation). Une seule chaîne de migrations et une seule archive finale sont retenues ; aucune fusion sur main.

@@ -9,7 +9,7 @@ const messages: Record<string,string> = {
  NOT_FOUND:'Ce projet ou cette affectation n’est plus accessible.',
  ANCHOR_INVALID:'Sélectionnez un passage dans la version de texte affichée.',
  REASON_REQUIRED:'Renseignez un motif ou un constat de résolution.',
- TREATMENT_RESPONSE_REQUIRED:'Expliquez comment les demandes ont été traitées.',
+ TREATMENT_RESPONSE_REQUIRED:'Expliquez le traitement global et répondez ou signalez le traitement de chaque fil ouvert sur cette version.',
  THREAD_ALREADY_CLOSED:'Ce fil est déjà traité. Une réouverture motivée est nécessaire.',
  THREAD_CLOSED_OR_EMPTY:'Renseignez une réponse et vérifiez que le fil est ouvert.',
  TARGET_REQUIRED:'Définissez un objectif personnel positif dans Mon livre avant le planning.',

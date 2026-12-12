@@ -1,3 +1,5 @@
+> Mise à jour de recette : voir `docs/qa-corrections.md`. La cible courante ajoute 0014 après la base rapprochée 0013 ; les résultats ci-dessous restent ceux de leur exécution historique.
+
 # Recette P1 local — 12 décembre 2026
 
 ## Périmètre et environnement
@@ -53,3 +55,17 @@ L’ancrage utilise `setSelectionRange` puis un événement clavier pour transme
 ## Limites de livraison
 
 Le [dossier P1](p1-local-delivery.md) liste les préparations Stripe/S3/Vercel et les fonctions ultérieures. Aucun paiement test externe, adaptateur S3 réel, déploiement Vercel/Go, PDF fidèle, notification réelle ou recette physique n’est déclaré réalisé. Pas d’aperçu public ; sources, commandes locales et captures fictives fournies. La dernière ouverture de session est affichée séparément de la dernière écriture.
+
+## Rapprochement F05–F08 : nouvelle recette
+
+Le modèle Web est retenu après comparaison avec le renfort de41da1 ; justification et écarts dans [le rapport de rapprochement](/IGG/issues/IGG-36#document-editorial-reconciliation). L’ancienne affirmation d’affectation non confirmée est corrigée dans le dossier de livraison.
+
+- **67 tests réussis, sept fichiers** sur la version rapprochée. Les 61 tests précédents restent inclus et six tests ont été ajoutés ; ce total ne cumule pas les 65 tests annoncés par le renfort.
+- Cas ajoutés : ancres Unicode avec compatibilité UTF-16, passage supprimé/déplacé et réancrage exact, traitement auteur courant par fil, réponse éditeur sans passage à Répondu, nouveaux fils/réouvertures après les deux états validés pour les deux rôles, révocation après lecture autorisée avant transaction, absence de reçu/outbox en cas de refus, titre invalidant l’examen des ancres, nouvelle révision à texte identique, rejeu original et historique après redémarrage, nouvelle discussion bloquant une validation fondée sur une ancienne version.
+- TypeScript et compilation Next.js/Go réussis ; migration additive 0013 appliquée avec succès à D1 local. Les migrations du renfort ne sont pas appliquées.
+- Chromium auteur/éditeur aux largeurs 320/390/1280 : workflow et progression, saisie locale bloquant la soumission, sauvegarde puis nouvelle soumission, sélection d’emoji convertie en points de code, signalement distinct de clôture, validation et Prêt, réponse de validation réellement interrompue après exécution puis rejeu, persistance après rechargement, absence de débordement horizontal.
+- Les scénarios d’ancres déplacées/supprimées et de révocation concurrente sont des tests métier/D1, pas des essais physiques. Les scénarios navigateur concernent Chromium automatisé local ; aucun appareil physique.
+
+Deux premières tentatives de test ont été corrigées : un sélecteur getByLabel exact cessait de retrouver le textarea après chargement (remplacé par son rôle accessible), et une assertion attendait une majuscule absente du libellé français. Ces échecs de tests ne sont pas présentés comme des succès. Les résultats ci-dessus sont ceux des relances réussies.
+
+Les douze parcours navigateur antérieurs restent des preuves de la livraison précédente ; ils ne sont pas présentés comme réexécutés dans leur ensemble. La présente recette rejoue les trois parcours auteur/éditeur touchés. Les autres intégrations et limites de production du rapport restent inchangées.
