@@ -5,22 +5,30 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { z } from 'zod';
 const recoverySchema = z.object({ content: z.string(), revision: z.number().int().nonnegative().nullable(), mutationId: z.string().uuid().nullable() }).strict().refine(v => !v.mutationId || v.revision !== null);
 type Draft = z.infer<typeof recoverySchema>;
-export default function ChapterEditor({ userId, spaceId, chapterId, title }: { userId: string; spaceId: string; chapterId: string; title: string }) {
+export default function ChapterEditor({ userId, spaceId, chapterId, title, active = false }: { userId: string; spaceId: string; chapterId: string; title: string; active?: boolean }) {
   const key = `atelier.chapter.${userId}.${spaceId}.${chapterId}`;
   const url = `/api/v1/projects/${spaceId}/chapters/${chapterId}`;
   const [draft, setDraft] = useState<Draft>({ content: '', revision: null, mutationId: null });
   const [current, setCurrent] = useState<{ content: string; revision: number } | null>(null);
   const [open, setOpen] = useState(false);
+  const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const lock = useRef(false);
   useEffect(() => {
     try {
-      const saved = sessionStorage.getItem(key);
-      if (saved) { setDraft(recoverySchema.parse(JSON.parse(saved))); setOpen(true); setMessage('Texte récupéré dans cet onglet.'); }
+      const saved = localStorage.getItem(key) ?? sessionStorage.getItem(key);
+      if (saved) { setDraft(recoverySchema.parse(JSON.parse(saved))); setOpen(true); setDirty(true); localStorage.setItem(key, saved); sessionStorage.removeItem(key); setMessage('Brouillon retrouvé sur cet appareil. Enregistrez-le pour le synchroniser.'); }
     } catch { setOpen(true); setMessage('Copie de reprise illisible ou stockage indisponible.'); }
   }, [key]);
-  function remember(next: Draft) { sessionStorage.setItem(key, JSON.stringify(next)); setDraft(next); }
+  useEffect(() => {
+    if (!dirty) return;
+    const protect = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
+    window.addEventListener('beforeunload', protect);
+    return () => window.removeEventListener('beforeunload', protect);
+  }, [dirty]);
+  useEffect(()=>{if(active&&!open){try{if(!localStorage.getItem(key)&&!sessionStorage.getItem(key))void load();}catch{setMessage('Stockage indisponible. Exportez votre texte avant de quitter.');}}},[active,key]);
+  function remember(next: Draft) { setDraft(next); setDirty(true); localStorage.setItem(key, JSON.stringify(next)); }
   async function load(compare = false) {
     if (lock.current) return;
     lock.current = true; setBusy(true); setOpen(true);
@@ -44,12 +52,13 @@ export default function ChapterEditor({ userId, spaceId, chapterId, title }: { u
       if (!response.ok) {
         if ([400, 409, 412, 413, 422].includes(response.status)) {
           remember({ ...next, revision: null, mutationId: null });
-          setMessage(response.status === 422 ? 'Quota du manuscrit dépassé. Le texte intégral est conservé dans cet onglet. Exportez-le ou comparez avant de le réduire.' : 'Enregistrement refusé ou version périmée. Votre texte est conservé. Comparez la version serveur.');
+          setMessage(response.status === 422 ? 'Quota du manuscrit dépassé. Le texte intégral est conservé sur cet appareil. Exportez-le ou comparez avant de le réduire.' : 'Enregistrement refusé ou version périmée. Votre texte est conservé. Comparez la version serveur.');
         } else setMessage(response.status === 401 ? 'Session expirée. Reconnectez-vous pour reprendre.' : 'Enregistrement non confirmé. Reprenez la même demande.');
         return;
       }
       const receipt = await response.json();
-      sessionStorage.removeItem(key);
+      if (localStorage.getItem(key) === JSON.stringify(next)) localStorage.removeItem(key);
+      sessionStorage.removeItem(key); setDirty(false);
       setDraft({ content: next.content, revision: receipt.revision, mutationId: null });
       setMessage('Texte enregistré sur le serveur.');
     } catch { setMessage('Enregistrement non confirmé. Reprenez la même demande ; votre texte est conservé.'); }
@@ -68,18 +77,17 @@ export default function ChapterEditor({ userId, spaceId, chapterId, title }: { u
   if (!open) return <Button variant="outline" type="button" onClick={() => load()}>Écrire : {title || 'Chapitre sans titre'}</Button>;
   return <form onSubmit={save} aria-label={`Texte : ${title || 'Chapitre sans titre'}`}>
     <h4>{title || 'Chapitre sans titre'}</h4>
-    <p>Texte simple. Enregistrez pour conserver sur le serveur ; exportez les modifications locales avant de fermer l’onglet.</p>
     <label>Texte du chapitre<textarea data-editor-chapter={chapterId} data-pending={!!draft.mutationId} rows={12} value={draft.content} disabled={busy || !!draft.mutationId} onChange={event => {
-      const next = { ...draft, content: event.target.value }; setDraft(next);
+      const next = { ...draft, content: event.target.value }; setDraft(next); setDirty(true);
       try { remember(next); setMessage('Modifications locales, non enregistrées sur le serveur.'); }
       catch { setMessage('Copie locale indisponible. Exportez votre texte avant de quitter.'); }
     }} /></label>
-    <p>{draft.content.match(/\S+/gu)?.length ?? 0} mots dans ce texte. Le quota découverte de 2 000 mots est partagé entre les chapitres.</p>
+    <p>Brouillon automatique sur cet appareil. Enregistrez pour synchroniser.</p><p>{draft.content.match(/\S+/gu)?.length ?? 0} mots dans ce texte. Le quota découverte de 2 000 mots est partagé entre les chapitres.</p>
     <p role="status">{message}</p>
-    <Button variant="outline" disabled={busy || draft.revision === null} type="submit">{draft.mutationId ? 'Reprendre la sauvegarde' : 'Enregistrer le texte'}</Button>
+    <div className="action-row"><Button disabled={busy || draft.revision === null} type="submit">{draft.mutationId ? 'Reprendre la sauvegarde' : 'Enregistrer le texte'}</Button>
     <Button variant="outline" type="button" onClick={download}>Exporter le texte</Button>
     {!draft.mutationId && <Button variant="outline" type="button" disabled={busy} onClick={() => load(true)}>Comparer le texte serveur</Button>}
-    {current && <div><h5>Texte serveur à comparer</h5><p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{current.content || 'Texte vide'}</p>
+    </div>{current && <div><h5>Texte serveur à comparer</h5><p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{current.content || 'Texte vide'}</p>
       <Button variant="outline" type="button" onClick={() => choose(false)}>Conserver mon texte sur cette version</Button>
       <Button variant="outline" type="button" onClick={() => choose(true)}>Utiliser le texte serveur</Button></div>}
   </form>;

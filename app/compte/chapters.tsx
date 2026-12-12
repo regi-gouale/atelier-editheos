@@ -17,6 +17,8 @@ export default function Chapters({ userId, spaceId }: { userId: string; spaceId:
   const url = `/api/v1/projects/${spaceId}/chapters`;
   const [draft, setDraft] = useState<Draft>({ plan: empty, expectedRevision: null, mutationId: null });
   const [chapters, setChapters] = useState<Chapter[]>([]);
+  const [selected,setSelected]=useState<string|null>(null);
+  const [creating,setCreating]=useState(false);
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -30,15 +32,15 @@ export default function Chapters({ userId, spaceId }: { userId: string; spaceId:
     lock.current = true; setBusy(true); setOpen(true);
     try {
       const response = await fetch(url, { cache: 'no-store' }); if (!response.ok) throw new Error();
-      const result = await response.json(); setChapters(result.chapters);
+      const result = await response.json(); setChapters(result.chapters);setSelected(old=>old??result.chapters[0]?.chapterId??null);
       setDraft(old => {
         if (old.mutationId) return old;
         const next = { ...old, expectedRevision: result.bookRevision };
         try { sessionStorage.setItem(key, JSON.stringify(next)); } catch { /* Saving will require storage before sending. */ }
         return next;
       });
-      setMessage('Liste chargée. Votre plan local est conservé.');
-    } catch { setMessage('Liste indisponible. Vérifiez votre session et réessayez.'); }
+      setMessage('');return true;
+    } catch { setMessage('Liste indisponible. Réessayez dans Gérer les chapitres.');return false; }
     finally { lock.current = false; setBusy(false); }
   }
   useEffect(() => { void refresh(); }, [url]);
@@ -64,22 +66,21 @@ export default function Chapters({ userId, spaceId }: { userId: string; spaceId:
         return;
       }
       sessionStorage.removeItem(key); setDraft({ plan: empty, expectedRevision: null, mutationId: null });
-      setMessage('Chapitre créé. Actualisez la liste pour écrire.');
+      const receipt=await response.json();setSelected(receipt.chapterId);setCreating(false);lock.current=false;const refreshed=await refresh();setMessage(refreshed?'Chapitre créé. Vous pouvez commencer à écrire.':'Chapitre enregistré. Lecture indisponible : réessayez dans Gérer les chapitres.');
     } catch { setMessage('Création non confirmée. Reprenez la même demande.'); }
     finally { lock.current = false; setBusy(false); }
   }
   if (!open) return <Button variant="outline" type="button" onClick={refresh}>Mes chapitres</Button>;
-  return <section aria-label="Mes chapitres"><h3>Mes chapitres</h3>
-    <p role="status">{message}</p><Button variant="outline" type="button" disabled={busy} onClick={refresh}>Actualiser les chapitres</Button>
-    <ChapterOrder userId={userId} spaceId={spaceId} />
-    <ol>{chapters.map(chapter => <li key={chapter.chapterId}><h4>{chapter.title || 'Chapitre sans titre'}</h4>
-      <p>Objectif : {chapter.objective || 'Non renseigné'}</p><ul>{chapter.ideas.map((idea, i) => <li key={i}>{idea}</li>)}</ul>
+  return <section aria-label="Mes chapitres">
+    <p role="status">{message}</p><div className="chapter-navigation" aria-label="Choisir un chapitre">{chapters.map((c,i)=><Button key={c.chapterId} variant={selected===c.chapterId?'default':'outline'} aria-pressed={selected===c.chapterId} onClick={()=>setSelected(c.chapterId)}>{i+1}. {c.title||'Sans titre'}</Button>)}<Button variant="outline" onClick={()=>setCreating(true)}>+ Ajouter un chapitre</Button></div>
+    <ol>{chapters.map(chapter => <li hidden={selected!==chapter.chapterId} key={chapter.chapterId}>
+      <ChapterEditor userId={userId} spaceId={spaceId} chapterId={chapter.chapterId} title={chapter.title} active={selected===chapter.chapterId}/>
+      <details><summary>Plan et objectif du chapitre</summary><p>Objectif : {chapter.objective || 'Non renseigné'}</p><ul>{chapter.ideas.map((idea, i) => <li key={i}>{idea}</li>)}</ul>
       <p>Volume cible : {chapter.targetWords ?? 'Non défini'}</p>
-      <ChapterPlan userId={userId} spaceId={spaceId} chapterId={chapter.chapterId} />
-      <ChapterReview userId={userId} spaceId={spaceId} chapterId={chapter.chapterId} />
-      <ChapterEditor userId={userId} spaceId={spaceId} chapterId={chapter.chapterId} title={chapter.title} />
-    </li>)}</ol>
-    <form onSubmit={create} aria-label="Créer un chapitre"><h4>Ajouter un chapitre</h4>
+      <ChapterPlan userId={userId} spaceId={spaceId} chapterId={chapter.chapterId} onSaved={refresh} />
+      </details><details><summary>Relecture et échanges éditoriaux</summary><ChapterReview userId={userId} spaceId={spaceId} chapterId={chapter.chapterId}/></details>
+    </li>)}</ol><details><summary>Gérer les chapitres</summary><Button variant="outline" type="button" disabled={busy} onClick={refresh}>Actualiser les chapitres</Button><ChapterOrder userId={userId} spaceId={spaceId} onSaved={refresh}/></details>
+    <form hidden={!creating&&chapters.length>0&&!draft.mutationId&&!Object.values(draft.plan).some(Boolean)} onSubmit={create} aria-label="Créer un chapitre"><h4>Ajouter un chapitre</h4>
       <p>Brouillon incomplet accepté. Le déplacement des chapitres conserve leur texte.</p>
       <fieldset disabled={busy || !!draft.mutationId}><legend>Plan du chapitre</legend>
         <label>Titre du chapitre<input value={draft.plan.title} onChange={e => edit('title', e.target.value)} /></label>

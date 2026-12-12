@@ -98,3 +98,20 @@
  .project-tabs [role=tab] { flex:1 1 40%; margin:0; }
  .auth-brand { margin-bottom:28px; }
 }
+/* Writing and review take priority over project administration. */
+.action-row,.chapter-navigation { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin:16px 0; }
+.account .action-row>button,.account .chapter-navigation>button { margin:0; min-height:44px; }
+.project-workspace { margin-top:0; border-top:0; padding-top:0; }
+.project-workspace>.section-heading { margin-top:0; }
+.account ol>li { border:0; padding:0; background:transparent; }
+.account textarea[data-editor-chapter] { font:18px/1.8 Georgia,serif; min-height:40vh; padding:clamp(16px,3vw,32px); }
+.account input:not([type=checkbox]),.account textarea { font-size:16px; }
+.account details { border-top:1px solid #dde3da; }
+.account article article { border:0; border-top:1px solid #dde3da; border-radius:0; padding:16px 0; }
+.account button { min-height:44px; }
+::selection { background:#dbe8d5; color:#263b2e; }
+input,textarea { caret-color:#315a40; }
+.project-workspace .section-heading { align-items:center; gap:8px; margin-bottom:16px; }
+.project-workspace .section-heading>div { display:flex; flex-wrap:wrap; align-items:center; gap:8px 20px; }
+.project-workspace .section-heading h2 { margin:0; }
+.project-workspace [role=tabpanel]>section { padding-top:0; }

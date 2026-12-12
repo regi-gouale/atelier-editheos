@@ -1,4 +1,5 @@
 'use client';
+import { TimeZonePicker } from '@/components/time-zone-picker';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { BookOpen, Plus, ArrowRight } from 'lucide-react';
@@ -17,6 +18,8 @@ export default function Projects({ userId }: { userId: string }) {
   const [projects, setProjects] = useState<Project[]>([]);
   const [title, setTitle] = useState('');
   const [timeZone, setTimeZone] = useState('Europe/Paris');
+  useEffect(()=>{setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Paris');const restore=()=>{const q=new URLSearchParams(location.search);setSelected(q.get('project'));setPane(['chapters','profile','progress','dossier'].includes(q.get('pane')??'')?q.get('pane')!:'chapters');};restore();window.addEventListener('popstate',restore);return()=>window.removeEventListener('popstate',restore);},[]);
+  function navigate(project:string|null,tab=pane){setSelected(project);setPane(tab);const url=new URL(location.href);if(project)url.searchParams.set('project',project);else url.searchParams.delete('project');url.searchParams.set('pane',tab);history.pushState(null,'',url);}
   const [pending, setPending] = useState<Command | null>(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -27,7 +30,7 @@ export default function Projects({ userId }: { userId: string }) {
     const response = await fetch('/api/v1/projects', { cache: 'no-store' });
     if (!response.ok) throw new Error(response.status === 401 ? 'Session expirée. Reconnectez-vous.' : 'Liste indisponible. Réessayez.');
     const list: Project[] = (await response.json()).projects;
-    setProjects(list);
+    setProjects(list);const requested=new URLSearchParams(location.search).get('project');if(requested&&!list.some(p=>p.spaceId===requested)){setSelected(null);setMessage('Ce projet est indisponible. Choisissez un livre dans votre liste.');}
   }
   useEffect(() => {
     try {
@@ -68,16 +71,16 @@ export default function Projects({ userId }: { userId: string }) {
     finally { locked.current = false; setBusy(false); }
   }
   return <div aria-labelledby="projects-title">
-    <div className="section-heading"><div><h2 id="projects-title">Mes projets</h2><p className="text-muted-foreground">Chaque livre a son espace.</p></div><Button onClick={()=>setShowCreate(v=>!v)}><Plus/>Nouveau projet</Button></div>
+    <div hidden={!!selected} className="section-heading"><div><h2 id="projects-title">Mes projets</h2><p className="text-muted-foreground">Chaque livre a son espace.</p></div><Button onClick={()=>setShowCreate(v=>!v)}><Plus/>Nouveau projet</Button></div>
     <p role="status">{message}</p>
-    <div className="project-grid">{projects.map(project=><button className="project-card" key={project.spaceId} aria-pressed={selected===project.spaceId} onClick={()=>{setSelected(project.spaceId);setShowCreate(false);}}><BookOpen className="mb-5 size-6 text-primary"/><strong>{project.title||'Livre sans titre'}</strong><span>Ouvrir mon livre <ArrowRight className="size-4"/></span></button>)}</div>
+    <div hidden={!!selected} className="project-grid">{projects.map(project=><button className="project-card" key={project.spaceId} aria-pressed={selected===project.spaceId} onClick={()=>{navigate(project.spaceId,'chapters');setShowCreate(false);}}><BookOpen className="mb-5 size-6 text-primary"/><strong>{project.title||'Livre sans titre'}</strong><span>Reprendre l’écriture <ArrowRight className="size-4"/></span></button>)}</div>
     {ready && !projects.length && !message && <div className="empty-state"><BookOpen className="mx-auto mb-4 size-9 text-primary"/><h3>Une première page à écrire</h3><p>Créez votre projet, posez les bases de votre livre, puis commencez votre premier chapitre.</p><Button onClick={()=>setShowCreate(true)}>Créer mon premier projet</Button></div>}
-    <Button variant="ghost" size="sm" disabled={busy} onClick={() => refresh().then(() => setMessage('Liste actualisée.')).catch(error => setMessage(error.message))}>Actualiser la liste</Button>
+    <Button hidden={!!selected} variant="ghost" size="sm" disabled={busy} onClick={() => refresh().then(() => setMessage('Liste actualisée.')).catch(error => setMessage(error.message))}>Actualiser la liste</Button>
     {projects.map(project => <div key={project.spaceId} hidden={selected!==project.spaceId} className="project-workspace account">
-      <div className="section-heading"><div><p className="eyebrow">MON LIVRE</p><h2>{project.title || 'Livre sans titre'}</h2></div><ProjectTitle userId={userId} spaceId={project.spaceId} onSaved={refresh} /></div>
-      <Tabs value={pane} onValueChange={setPane}><TabsList className="project-tabs"><TabsTrigger value="chapters">Écrire</TabsTrigger><TabsTrigger value="profile">Mon livre</TabsTrigger><TabsTrigger value="progress">Planning et progression</TabsTrigger><TabsTrigger value="dossier">Accompagnement</TabsTrigger></TabsList>
-      <TabsContent value="chapters" forceMount className="data-[state=inactive]:hidden"><p className="pane-help">Organisez vos chapitres, puis ouvrez celui que vous souhaitez écrire.</p><Chapters userId={userId} spaceId={project.spaceId}/></TabsContent>
-      <TabsContent value="profile" forceMount className="data-[state=inactive]:hidden"><p className="pane-help">Précisez le sujet, le lecteur et l’objectif de votre livre.</p><div id={"mon-livre-"+project.spaceId}><ProjectProfileForm userId={userId} spaceId={project.spaceId}/></div></TabsContent>
+      <div className="section-heading"><div><Button variant="ghost" onClick={()=>navigate(null)}>← Mes projets</Button><h2>{project.title || 'Livre sans titre'}</h2></div></div>
+      <Tabs value={pane} onValueChange={tab=>navigate(selected,tab)}><TabsList className="project-tabs"><TabsTrigger value="chapters">Écrire</TabsTrigger><TabsTrigger value="profile">Mon livre</TabsTrigger><TabsTrigger value="progress">Planning et progression</TabsTrigger><TabsTrigger value="dossier">Accompagnement</TabsTrigger></TabsList>
+      <TabsContent value="chapters" forceMount className="data-[state=inactive]:hidden"><Chapters userId={userId} spaceId={project.spaceId}/></TabsContent>
+      <TabsContent value="profile" forceMount className="data-[state=inactive]:hidden"><p className="pane-help">Précisez le sujet, le lecteur et l’objectif de votre livre.</p><div id={"mon-livre-"+project.spaceId}><ProjectTitle userId={userId} spaceId={project.spaceId} onSaved={refresh}/><ProjectProfileForm userId={userId} spaceId={project.spaceId}/></div></TabsContent>
       <TabsContent value="progress" forceMount className="data-[state=inactive]:hidden"><p className="pane-help">Choisissez vos jours d’écriture et suivez votre avancée.</p><ProjectProgress userId={userId} spaceId={project.spaceId}/></TabsContent>
       <TabsContent value="dossier" forceMount className="data-[state=inactive]:hidden"><p className="pane-help">Préparez votre candidature et votre plan pour l’accompagnement éditorial.</p><ProjectDossier userId={userId} spaceId={project.spaceId}/></TabsContent>
       </Tabs>
@@ -88,7 +91,7 @@ export default function Projects({ userId }: { userId: string }) {
     {pending && <p>Une création attend confirmation. Reprenez-la avant de créer un autre projet.</p>}
     <form onSubmit={create}>
       <label>Titre du livre<input value={title} onChange={event => setTitle(event.target.value)} maxLength={300} disabled={busy || !!pending} /></label>
-      <label>Fuseau horaire<input value={timeZone} onChange={event => setTimeZone(event.target.value)} required maxLength={100} disabled={busy || !!pending} /></label>
+      <TimeZonePicker value={timeZone} onChange={setTimeZone} disabled={busy||!!pending}/>
       <Button disabled={busy || !ready} type="submit">{busy ? 'Enregistrement…' : pending ? 'Reprendre la création' : 'Créer mon projet'}</Button>
     </form></div>}
   </div>;

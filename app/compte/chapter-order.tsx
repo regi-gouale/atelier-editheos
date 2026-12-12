@@ -6,7 +6,7 @@ import { z } from 'zod';
 const commandSchema = z.object({ mutationId: z.string().uuid(), expectedRevision: z.number().int().nonnegative(), chapterIds: z.array(z.string().uuid()) });
 type Command = z.infer<typeof commandSchema>;
 type Item = { chapterId: string; title: string };
-export default function ChapterOrder({ userId, spaceId }: { userId: string; spaceId: string }) {
+export default function ChapterOrder({ userId, spaceId, onSaved }: { userId: string; spaceId: string; onSaved?:()=>Promise<unknown> }) {
   const key = `atelier.chapter-order.${userId}.${spaceId}`;
   const url = `/api/v1/projects/${spaceId}/chapters`;
   const [items, setItems] = useState<Item[]>([]), [revision, setRevision] = useState<number | null>(null);
@@ -33,7 +33,7 @@ export default function ChapterOrder({ userId, spaceId }: { userId: string; spac
         else setMessage('Déplacement non confirmé. Reprenez la même demande.');
         return;
       }
-      sessionStorage.removeItem(key); setPending(null); setRevision(null); setMessage('Ordre enregistré. Actualisez les chapitres pour retrouver ce classement.');
+      sessionStorage.removeItem(key); setPending(null); setRevision(null); setMessage('Ordre enregistré.');await onSaved?.();
     } catch { setMessage('Déplacement non confirmé. Reprenez la même demande.'); }
     finally { lock.current = false; setBusy(false); }
   }

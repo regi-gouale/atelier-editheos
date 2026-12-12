@@ -7,7 +7,7 @@ const fields = z.object({ title: z.string(), objective: z.string(), ideas: z.str
 const schema = z.object({ fields, revision: z.number().int().nonnegative().nullable(), mutationId: z.string().uuid().nullable() }).refine(d => !d.mutationId || d.revision !== null);
 type Draft = z.infer<typeof schema>;
 const empty: Draft = { fields: { title: '', objective: '', ideas: '', targetWords: '' }, revision: null, mutationId: null };
-export default function ChapterPlan({ userId, spaceId, chapterId }: { userId: string; spaceId: string; chapterId: string }) {
+export default function ChapterPlan({ userId, spaceId, chapterId, onSaved }: { userId: string; spaceId: string; chapterId: string; onSaved?:()=>Promise<unknown> }) {
   const key = `atelier.chapter-plan.${userId}.${spaceId}.${chapterId}`;
   const base = `/api/v1/projects/${spaceId}/chapters`;
   const [draft, setDraft] = useState<Draft>(empty);
@@ -55,7 +55,7 @@ export default function ChapterPlan({ userId, spaceId, chapterId }: { userId: st
         return;
       }
       const result = await response.json(); keep({ ...next, revision: result.bookRevision, mutationId: null }); setServer(null);
-      setMessage('Plan enregistré. Actualisez les chapitres pour afficher son nouveau titre.');
+      setMessage('Plan enregistré.');await onSaved?.();
     } catch { setMessage('Enregistrement non confirmé. Reprenez la même demande.'); }
     finally { lock.current = false; setBusy(false); }
   }
