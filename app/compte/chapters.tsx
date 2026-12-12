@@ -1,4 +1,6 @@
 'use client';
+import {Button} from '@/components/ui/button';
+
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { z } from 'zod';
 import ChapterReview from './chapter-review';
@@ -39,6 +41,7 @@ export default function Chapters({ userId, spaceId }: { userId: string; spaceId:
     } catch { setMessage('Liste indisponible. Vérifiez votre session et réessayez.'); }
     finally { lock.current = false; setBusy(false); }
   }
+  useEffect(() => { void refresh(); }, [url]);
   function edit(name: keyof typeof empty, value: string) {
     const next = { ...draft, plan: { ...draft.plan, [name]: value } }; setDraft(next);
     try { sessionStorage.setItem(key, JSON.stringify(next)); setMessage('Plan local, non enregistré.'); }
@@ -65,9 +68,9 @@ export default function Chapters({ userId, spaceId }: { userId: string; spaceId:
     } catch { setMessage('Création non confirmée. Reprenez la même demande.'); }
     finally { lock.current = false; setBusy(false); }
   }
-  if (!open) return <button type="button" onClick={refresh}>Mes chapitres</button>;
+  if (!open) return <Button variant="outline" type="button" onClick={refresh}>Mes chapitres</Button>;
   return <section aria-label="Mes chapitres"><h3>Mes chapitres</h3>
-    <p role="status">{message}</p><button type="button" disabled={busy} onClick={refresh}>Actualiser les chapitres</button>
+    <p role="status">{message}</p><Button variant="outline" type="button" disabled={busy} onClick={refresh}>Actualiser les chapitres</Button>
     <ChapterOrder userId={userId} spaceId={spaceId} />
     <ol>{chapters.map(chapter => <li key={chapter.chapterId}><h4>{chapter.title || 'Chapitre sans titre'}</h4>
       <p>Objectif : {chapter.objective || 'Non renseigné'}</p><ul>{chapter.ideas.map((idea, i) => <li key={i}>{idea}</li>)}</ul>
@@ -84,7 +87,7 @@ export default function Chapters({ userId, spaceId }: { userId: string; spaceId:
         <label>Idées, une par ligne<textarea value={draft.plan.ideas} onChange={e => edit('ideas', e.target.value)} /></label>
         <label>Volume cible en mots<input type="number" min="0" step="1" value={draft.plan.targetWords} onChange={e => edit('targetWords', e.target.value)} /></label>
       </fieldset>
-      <button type="submit" disabled={busy || draft.expectedRevision === null}>{draft.mutationId ? 'Reprendre le chapitre' : 'Créer le chapitre'}</button>
+      <Button variant="outline" type="submit" disabled={busy || draft.expectedRevision === null}>{draft.mutationId ? 'Reprendre le chapitre' : 'Créer le chapitre'}</Button>
     </form>
   </section>;
 }

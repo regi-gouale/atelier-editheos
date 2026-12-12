@@ -1,9 +1,11 @@
 'use client';
+import WorkspaceShell from '@/components/workspace-shell';
+import { Button } from '@/components/ui/button';
 import EditorialDashboard from './editorial-dashboard';
 import { useEffect, useState, type FormEvent } from 'react';
 import Projects from './projects';
 type User = { userId: string; name: string; email: string };
-export default function Account() {
+export default function Account({ editor = false }: { editor?: boolean }) {
   const [user, setUser] = useState<User | null>(null);
   const [mode, setMode] = useState<'sign-in' | 'sign-up'>('sign-in');
   const [busy, setBusy] = useState(true);
@@ -15,7 +17,7 @@ export default function Account() {
     setUser(await response.json()); setMessage('Session active.');
   }
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('mode') === 'sign-up') setMode('sign-up');
+    if (!editor && new URLSearchParams(window.location.search).get('mode') === 'sign-up') setMode('sign-up');
     loadSession().catch(() => setMessage('Service indisponible. Réessayez dans quelques instants.'))
     .finally(() => setBusy(false)); }, []);
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -49,23 +51,23 @@ export default function Account() {
     } catch { setMessage('Déconnexion non confirmée. Réessayez.'); }
     finally { setBusy(false); }
   }
-  return <div className="account">
+  if (user) return <WorkspaceShell name={user.name} email={user.email} editor={editor} busy={busy} onSignOut={signOut}>
+    <div className="workspace-heading"><p className="eyebrow">{editor ? 'VOTRE ACCOMPAGNEMENT' : 'À VOTRE RYTHME'}</p><h1>Bienvenue, {user.name}</h1><p>{editor ? 'Vos manuscrits et vos échanges, réunis au même endroit.' : 'Retrouvez votre livre et choisissez votre prochaine étape.'}</p></div>
+    <p role="status" className="status-message">{message}</p>
+    {editor ? <div className="account"><EditorialDashboard userId={user.userId}/></div> : <Projects key={user.userId} userId={user.userId}/>}
+  </WorkspaceShell>;
+  return <main className="auth-page"><a className="auth-brand" href="/">L’Atelier <span>by Editheos</span></a><div className="auth-card"><p className="eyebrow">{editor?'ESPACE ÉDITEUR':'ESPACE AUTEUR'}</p><h1>{editor?'Accompagnez les auteurs':mode==='sign-up'?'Votre livre commence ici':'Heureux de vous retrouver'}</h1><p className="text-muted-foreground">{editor?'Connectez-vous avec le compte associé à vos affectations.':'Un espace pour vos idées, vos chapitres et votre progression.'}</p><div className="account">
     <p role="status" aria-live="polite">{message}</p>
-    {user ? <><h2>Bienvenue, {user.name}</h2><p>{user.email}</p>
-      <EditorialDashboard userId={user.userId} />
-      <Projects key={user.userId} userId={user.userId} />
-      <button disabled={busy} onClick={signOut}>Se déconnecter</button></> : <>
-      <div className="account-modes" aria-label="Accès au compte">
-        <button disabled={busy} aria-pressed={mode === 'sign-in'} onClick={() => setMode('sign-in')}>Se connecter</button>
-        <button disabled={busy} aria-pressed={mode === 'sign-up'} onClick={() => setMode('sign-up')}>Créer un compte</button>
-      </div>
+      {!editor && <div className="account-modes" aria-label="Accès au compte">
+        <Button disabled={busy} aria-pressed={mode === 'sign-in'} onClick={() => setMode('sign-in')}>Se connecter</Button>
+        <Button disabled={busy} aria-pressed={mode === 'sign-up'} onClick={() => setMode('sign-up')}>Créer un compte</Button>
+      </div>}
       <form onSubmit={submit}>
         {mode === 'sign-up' && <label>Nom d’auteur<input name="name" autoComplete="name" required maxLength={100} /></label>}
         <label>Adresse e-mail<input name="email" type="email" autoComplete="email" required /></label>
         <label>Mot de passe<input name="password" type="password" autoComplete={mode === 'sign-up' ? 'new-password' : 'current-password'} required minLength={12} maxLength={128} /></label>
         <p>Au moins 12 caractères. La récupération de mot de passe n’est pas encore disponible.</p>
-        <button disabled={busy} type="submit">{busy ? 'Veuillez patienter…' : mode === 'sign-up' ? 'Créer mon compte' : 'Ouvrir ma session'}</button>
+        <Button disabled={busy} type="submit">{busy ? 'Veuillez patienter…' : mode === 'sign-up' ? 'Créer mon compte' : 'Ouvrir ma session'}</Button>
       </form>
-    </>}
-  </div>;
+  </div><p className="auth-note">Démonstration : utilisez des données fictives. Aucun courriel n’est envoyé.</p><a className="auth-switch" href={editor?"/compte":"/editeur"}>{editor?"Vous écrivez un livre ? Espace auteur →":"Vous accompagnez des auteurs ? Espace éditeur →"}</a></div></main>;
 }

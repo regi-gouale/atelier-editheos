@@ -1,4 +1,6 @@
 'use client';
+import {Button} from '@/components/ui/button';
+
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { z } from 'zod';
 const recoverySchema = z.object({ content: z.string(), revision: z.number().int().nonnegative().nullable(), mutationId: z.string().uuid().nullable() }).strict().refine(v => !v.mutationId || v.revision !== null);
@@ -63,7 +65,7 @@ export default function ChapterEditor({ userId, spaceId, chapterId, title }: { u
     link.href = URL.createObjectURL(new Blob([draft.content], { type: 'text/plain;charset=utf-8' }));
     link.download = 'chapitre-brouillon.txt'; link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
-  if (!open) return <button type="button" onClick={() => load()}>Écrire : {title || 'Chapitre sans titre'}</button>;
+  if (!open) return <Button variant="outline" type="button" onClick={() => load()}>Écrire : {title || 'Chapitre sans titre'}</Button>;
   return <form onSubmit={save} aria-label={`Texte : ${title || 'Chapitre sans titre'}`}>
     <h4>{title || 'Chapitre sans titre'}</h4>
     <p>Texte simple. Enregistrez pour conserver sur le serveur ; exportez les modifications locales avant de fermer l’onglet.</p>
@@ -74,11 +76,11 @@ export default function ChapterEditor({ userId, spaceId, chapterId, title }: { u
     }} /></label>
     <p>{draft.content.match(/\S+/gu)?.length ?? 0} mots dans ce texte. Le quota découverte de 2 000 mots est partagé entre les chapitres.</p>
     <p role="status">{message}</p>
-    <button disabled={busy || draft.revision === null} type="submit">{draft.mutationId ? 'Reprendre la sauvegarde' : 'Enregistrer le texte'}</button>
-    <button type="button" onClick={download}>Exporter le texte</button>
-    {!draft.mutationId && <button type="button" disabled={busy} onClick={() => load(true)}>Comparer le texte serveur</button>}
+    <Button variant="outline" disabled={busy || draft.revision === null} type="submit">{draft.mutationId ? 'Reprendre la sauvegarde' : 'Enregistrer le texte'}</Button>
+    <Button variant="outline" type="button" onClick={download}>Exporter le texte</Button>
+    {!draft.mutationId && <Button variant="outline" type="button" disabled={busy} onClick={() => load(true)}>Comparer le texte serveur</Button>}
     {current && <div><h5>Texte serveur à comparer</h5><p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{current.content || 'Texte vide'}</p>
-      <button type="button" onClick={() => choose(false)}>Conserver mon texte sur cette version</button>
-      <button type="button" onClick={() => choose(true)}>Utiliser le texte serveur</button></div>}
+      <Button variant="outline" type="button" onClick={() => choose(false)}>Conserver mon texte sur cette version</Button>
+      <Button variant="outline" type="button" onClick={() => choose(true)}>Utiliser le texte serveur</Button></div>}
   </form>;
 }

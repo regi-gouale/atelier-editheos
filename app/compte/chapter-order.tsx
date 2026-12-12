@@ -1,4 +1,6 @@
 'use client';
+import {Button} from '@/components/ui/button';
+
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 const commandSchema = z.object({ mutationId: z.string().uuid(), expectedRevision: z.number().int().nonnegative(), chapterIds: z.array(z.string().uuid()) });
@@ -35,13 +37,13 @@ export default function ChapterOrder({ userId, spaceId }: { userId: string; spac
     } catch { setMessage('Déplacement non confirmé. Reprenez la même demande.'); }
     finally { lock.current = false; setBusy(false); }
   }
-  if (!open) return <button type="button" onClick={load}>Réordonner les chapitres</button>;
+  if (!open) return <Button variant="outline" type="button" onClick={load}>Réordonner les chapitres</Button>;
   return <section aria-label="Ordre des chapitres"><h4>Ordre des chapitres</h4><p role="status">{message}</p>
-    <button type="button" disabled={busy || !!pending} onClick={load}>Charger l’ordre serveur</button>
+    <Button variant="outline" type="button" disabled={busy || !!pending} onClick={load}>Charger l’ordre serveur</Button>
     <ol>{items.map((item, index) => <li key={item.chapterId}>{item.title || 'Chapitre sans titre'}
-      <button type="button" aria-label={`Monter ${item.title || 'le chapitre'}`} disabled={busy || !!pending || index === 0} onClick={() => move(index,-1)}>Monter</button>
-      <button type="button" aria-label={`Descendre ${item.title || 'le chapitre'}`} disabled={busy || !!pending || index === items.length-1} onClick={() => move(index,1)}>Descendre</button>
+      <Button variant="outline" type="button" aria-label={`Monter ${item.title || 'le chapitre'}`} disabled={busy || !!pending || index === 0} onClick={() => move(index,-1)}>Monter</Button>
+      <Button variant="outline" type="button" aria-label={`Descendre ${item.title || 'le chapitre'}`} disabled={busy || !!pending || index === items.length-1} onClick={() => move(index,1)}>Descendre</Button>
     </li>)}</ol>
-    <button type="button" disabled={busy || (!pending && revision === null)} onClick={save}>{pending ? 'Reprendre le déplacement' : 'Enregistrer l’ordre'}</button>
+    <Button variant="outline" type="button" disabled={busy || (!pending && revision === null)} onClick={save}>{pending ? 'Reprendre le déplacement' : 'Enregistrer l’ordre'}</Button>
   </section>;
 }

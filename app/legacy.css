@@ -1,0 +1,48 @@
+.landing :root { color-scheme: light; font-family: Arial, sans-serif; color: #242d29; background: #f7f4ed; }
+.landing * { box-sizing: border-box; }
+.landing body { margin: 0; }
+.landing main { max-width: 1120px; margin: auto; padding: 28px clamp(20px, 5vw, 64px); }
+.landing header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid #d5d9cd; padding-bottom: 24px; font-size: .875rem; }
+.landing .brand { font-weight: 700; letter-spacing: .16em; }
+.landing section { padding: clamp(48px, 10vw, 112px) 0; max-width: 780px; }
+.landing .eyebrow { color: #4a6656; font-size: .8rem; letter-spacing: .2em; font-weight: bold; }
+.landing h1 { font-family: Georgia, serif; font-weight: normal; font-size: clamp(2.4rem, 6vw, 4.5rem); line-height: 1.12; margin: 24px 0; overflow-wrap: anywhere; }
+.landing p { line-height: 1.65; }
+.landing .intro { font-size: 1.1rem; max-width: 580px; }
+.landing aside { margin-top: 40px; padding: 24px; border: 1px solid #d5d9cd; border-radius: 12px; background: #fffdf7; max-width: 600px; }
+.landing aside p { margin-bottom: 0; }
+.landing footer { border-top: 1px solid #d5d9cd; padding-top: 24px; font-size: .875rem; }
+.landing form label { display: grid; gap: 8px; }
+.landing form input { width: 100%; min-width: 0; padding: 10px; font: inherit; border: 1px solid #87978b; border-radius: 6px; }
+.landing form button { margin-top: 20px; padding: 12px 16px; font: inherit; color: white; background: #355542; border: 0; border-radius: 6px; cursor: pointer; }
+.landing form button:disabled { opacity: .7; cursor: wait; }
+.landing form :focus-visible { outline: 3px solid #9d7421; outline-offset: 3px; }
+.landing footer { margin-top: 40px; }
+.landing .account { max-width: 480px; }
+.landing .account label { margin-top: 20px; }
+.landing .account p, .landing .account li { overflow-wrap: anywhere; }
+.landing .account button { padding: 12px 16px; font: inherit; border: 1px solid #355542; border-radius: 6px; cursor: pointer; }
+.landing .account button:disabled { opacity: .7; cursor: wait; }
+.landing .account-modes { display: flex; flex-wrap: wrap; gap: 12px; }
+.landing .account-modes [aria-pressed="true"] { background: #355542; color: white; }
+.landing :focus-visible { outline: 3px solid #9d7421; outline-offset: 3px; }
+.landing .project-profile fieldset { min-width: 0; margin: 20px 0; padding: 12px; border: 1px solid #87978b; }
+.landing .project-profile textarea { width: 100%; min-width: 0; resize: vertical; padding: 10px; font: inherit; border: 1px solid #87978b; border-radius: 6px; }
+.landing .project-profile label span { font-size: .85rem; line-height: 1.5; }
+.landing .project-profile dd { margin: 8px 0 20px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.landing .project-profile button { margin-right: 8px; max-width: 100%; }
+
+.landing .account fieldset { min-width: 0; margin: 20px 0; padding: 12px; border: 1px solid #87978b; }
+.landing .account textarea { width: 100%; min-width: 0; resize: vertical; padding: 10px; font: inherit; border: 1px solid #87978b; border-radius: 6px; }
+.landing .account button { max-width: 100%; }
+.landing .account ol, .landing .account ul { padding-left: 20px; }
+
+.landing .account pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.landing .account section { padding: 24px 0; }
+.landing .account label { display: grid; gap: 8px; }
+.landing .account input:not([type="checkbox"]), .landing .account select { width: 100%; min-width: 0; max-width: 100%; padding: 10px; font: inherit; border: 1px solid #87978b; border-radius: 6px; }
+.landing .account input[type="checkbox"] { justify-self: start; }
+.landing .account article { border-top: 1px solid #d5d9cd; margin-top: 20px; padding-top: 16px; }
+.landing .account blockquote { margin: 12px 0; padding: 12px; border-left: 3px solid #355542; background: #fffdf7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.landing .account progress { width: 100%; max-width: 100%; accent-color: #355542; }

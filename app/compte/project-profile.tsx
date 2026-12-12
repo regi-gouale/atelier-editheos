@@ -1,3 +1,6 @@
+import {Button} from '@/components/ui/button';
+import {DatePicker} from '@/components/date-picker';
+import {Choice} from '@/components/choice';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { z } from 'zod';
 import { emptyProfile, profileSchema, type ProjectProfile } from '../../src/domain/project-profile';
@@ -108,7 +111,7 @@ export default function ProjectProfileForm({ userId, spaceId }: { userId: string
     link.download = 'mon-livre-brouillon.json'; link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
-  if (!open) return <button type="button" onClick={() => load()}>Mon livre</button>;
+  if (!open) return <Button variant="outline" type="button" onClick={() => load()}>Mon livre</Button>;
   return <form className="project-profile" onSubmit={save} aria-label="Mon livre">
     <h3>Mon livre</h3>
     <p>Brouillon : aucun champ obligatoire. La copie de cet onglet ne remplace pas l’enregistrement serveur. Exportez-la avant de fermer l’onglet.</p>
@@ -116,26 +119,26 @@ export default function ProjectProfileForm({ userId, spaceId }: { userId: string
     <fieldset disabled={busy || !!draft.mutationId}>
       <legend>Votre projet</legend>
       {fields.map(([name, label]) => <label key={name}>{label}
-        {name === 'genreCode' ? <select aria-label={label} value={draft.profile.genreCode} onChange={event => edit(name, event.target.value)}><option value="">À définir</option>{genres.map(genre=><option key={genre}>{genre}</option>)}{draft.profile.genreCode&&!genres.includes(draft.profile.genreCode)&&<option value={draft.profile.genreCode}>Valeur conservée : {draft.profile.genreCode}</option>}</select> : <textarea aria-label={label} aria-describedby={name === 'subject' || name === 'targetReader' ? `${spaceId}-${name}-count` : undefined} rows={name === 'subject' || name === 'targetReader' ? 5 : 2} value={draft.profile[name]} onChange={event => edit(name, event.target.value)} />}
+        {name === 'genreCode' ? <Choice label={label} value={draft.profile.genreCode} onChange={value=>edit(name,value)} options={genres} disabled={busy||!!draft.mutationId}/> : <textarea aria-label={label} aria-describedby={name === 'subject' || name === 'targetReader' ? `${spaceId}-${name}-count` : undefined} rows={name === 'subject' || name === 'targetReader' ? 5 : 2} value={draft.profile[name]} onChange={event => edit(name, event.target.value)} />}
         {(name === 'subject' || name === 'targetReader') && <span id={`${spaceId}-${name}-count`}>{words(draft.profile[name])} / {name === 'subject' ? 2000 : 1000} mots — repère de candidature ; dépassement conservé dans le brouillon.</span>}
       </label>)}
       <p>Liste de genres proposée, non taxonomie ratifiée. « Autre, à préciser » demande une précision avant soumission. Ancien genre conservé : {draft.profile.legacyGenre || 'aucun'}.</p>
       <label>Objectif personnel en mots<input type="number" min="0" step="1" max={Number.MAX_SAFE_INTEGER} value={draft.profile.targetWords ?? ''} onChange={event => edit('targetWords', event.target.value === '' ? null : Number(event.target.value))} /></label>
       <p>Vide ou zéro : objectif non défini. Cet objectif ne change pas le quota.</p>
       <label>Pages souhaitées<input type="number" min="0" step="1" max={Number.MAX_SAFE_INTEGER} value={draft.profile.desiredPages ?? ''} onChange={event => edit('desiredPages', event.target.value === '' ? null : Number(event.target.value))} /></label>
-      <label>Date cible<input type="date" value={draft.profile.targetDate} onChange={event => edit('targetDate', event.target.value)} /></label>
+      <DatePicker label="Date cible" value={draft.profile.targetDate} onChange={value=>edit('targetDate',value)} disabled={busy||!!draft.mutationId}/>
     </fieldset>
     <p role="status">{message}</p>
-    <button type="submit" disabled={busy || draft.revision === null}>{draft.mutationId ? 'Reprendre le profil' : 'Enregistrer mon livre'}</button>
-    <button type="button" onClick={download}>Exporter ma saisie</button>
-    {!draft.mutationId && <button type="button" disabled={busy} onClick={() => load(true)}>Comparer la version serveur</button>}
+    <Button variant="outline" type="submit" disabled={busy || draft.revision === null}>{draft.mutationId ? 'Reprendre le profil' : 'Enregistrer mon livre'}</Button>
+    <Button variant="outline" type="button" onClick={download}>Exporter ma saisie</Button>
+    {!draft.mutationId && <Button variant="outline" type="button" disabled={busy} onClick={() => load(true)}>Comparer la version serveur</Button>}
     {current && <div>
       <h4>Version serveur à comparer</h4>
       <dl>{fields.map(([name, label]) => <div key={name}><dt>{label}</dt><dd>{current.profile[name] || 'Non renseigné'}</dd></div>)}</dl>
       <p>Version du genre : {current.profile.genreVersion || 'non définie'} · Ancien genre : {current.profile.legacyGenre || 'aucun'}</p>
       <p>Objectif : {current.profile.targetWords ?? 'non défini'} mots · Pages : {current.profile.desiredPages ?? 'non définies'} · Date : {current.profile.targetDate || 'non définie'}</p>
-      <button type="button" onClick={() => choose(false)}>Conserver ma saisie sur cette version</button>
-      <button type="button" onClick={() => choose(true)}>Utiliser le profil serveur</button>
+      <Button variant="outline" type="button" onClick={() => choose(false)}>Conserver ma saisie sur cette version</Button>
+      <Button variant="outline" type="button" onClick={() => choose(true)}>Utiliser le profil serveur</Button>
     </div>}
   </form>;
 }

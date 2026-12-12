@@ -1,0 +1,965 @@
+{
+  "assessment": "B indépendant — détecteur et preuves navigateur",
+  "targetSlug": "app-compte",
+  "ignoreList": "absente",
+  "cli": {
+    "command": ".agents/skills/impeccable/scripts/impeccable detect --json app/compte components app/editeur",
+    "files": 30,
+    "exitCode": 0,
+    "findings": [],
+    "note": "Scan source TSX/TS ; aucune conclusion de conformité visuelle."
+  },
+  "browser": [
+    {
+      "path": "/compte",
+      "state": "anonymous",
+      "width": 390,
+      "httpStatus": 200,
+      "page": {
+        "title": "L’Atelier by Editheos",
+        "text": "L’Atelier\nby Editheos\n\nESPACE AUTEUR\n\nHeureux de vous retrouver\n\nUn espace pour vos idées, vos chapitres et votre progression.\n\nService indisponible. Réessayez dans quelques instants.\n\nSe connecter\nCréer un compte\nAdresse e-mail\nMot de passe\n\nAu moins 12 caractères. La récupération de mot de passe n’est pas encore disponible.\n\nOuvrir ma session\n\nDémonstration : utilisez des données fictives. Aucun courriel n’est envoyé.\n\nVous accompagnez des auteurs ? Espace éditeur →",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "controls": [
+          {
+            "tag": "A",
+            "text": "L’Atelier by Editheos",
+            "width": 350,
+            "height": 48,
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Se connecter",
+            "width": 144,
+            "height": 56,
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Créer un compte",
+            "width": 144,
+            "height": 56,
+            "disabled": false
+          },
+          {
+            "tag": "INPUT",
+            "text": "email",
+            "width": 304,
+            "height": 43,
+            "disabled": false
+          },
+          {
+            "tag": "INPUT",
+            "text": "password",
+            "width": 304,
+            "height": 43,
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Ouvrir ma session",
+            "width": 304,
+            "height": 36,
+            "disabled": false
+          },
+          {
+            "tag": "A",
+            "text": "Vous accompagnez des auteurs ? Espace éditeur →",
+            "width": 304,
+            "height": 38.375,
+            "disabled": false
+          }
+        ]
+      },
+      "screenshot": "/tmp/ux-b-compte-anonymous-390.png",
+      "injection": "script loaded",
+      "overlayScreenshot": "/tmp/ux-b-compte-anonymous-390-overlay.png",
+      "logs": [
+        {
+          "type": "info",
+          "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+        },
+        {
+          "type": "log",
+          "text": "[HMR] connected"
+        },
+        {
+          "type": "error",
+          "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+        },
+        {
+          "type": "error",
+          "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+        },
+        {
+          "type": "startGroup",
+          "text": "%c[impeccable] 4 anti-patterns found color: oklch(84% 0.19 80.46); font-weight: bold"
+        },
+        {
+          "type": "log",
+          "text": "%cundersized-ui-text%c 10px functional text \"by Editheos\" (below 11px floor) color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "log",
+          "text": "%clow-contrast%c 4.3:1 (need 4.5:1) — text #64806b on #fffefa color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "log",
+          "text": "%ckicker-above-heading%c kicker \"ESPACE AUTEUR\" above h1 \"Heureux de vous retrouver\" color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "log",
+          "text": "%clow-contrast%c 4.4:1 (need 4.5:1) — text #67736a on #f0f2ed color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "log",
+          "text": "%cstraggler%c \"disponible.\" alone on the last of 3 lines (27% of the measure) color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "endGroup",
+          "text": "console.groupEnd"
+        }
+      ]
+    },
+    {
+      "path": "/editeur",
+      "state": "anonymous",
+      "width": 390,
+      "httpStatus": 200,
+      "page": {
+        "title": "L’Atelier by Editheos",
+        "text": "L’Atelier\nby Editheos\n\nESPACE ÉDITEUR\n\nAccompagnez les auteurs\n\nConnectez-vous avec le compte associé à vos affectations.\n\nService indisponible. Réessayez dans quelques instants.\n\nAdresse e-mail\nMot de passe\n\nAu moins 12 caractères. La récupération de mot de passe n’est pas encore disponible.\n\nOuvrir ma session\n\nDémonstration : utilisez des données fictives. Aucun courriel n’est envoyé.\n\nVous écrivez un livre ? Espace auteur →",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "controls": [
+          {
+            "tag": "A",
+            "text": "L’Atelier by Editheos",
+            "width": 350,
+            "height": 48,
+            "disabled": false
+          },
+          {
+            "tag": "INPUT",
+            "text": "email",
+            "width": 304,
+            "height": 43,
+            "disabled": false
+          },
+          {
+            "tag": "INPUT",
+            "text": "password",
+            "width": 304,
+            "height": 43,
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Ouvrir ma session",
+            "width": 304,
+            "height": 36,
+            "disabled": false
+          },
+          {
+            "tag": "A",
+            "text": "Vous écrivez un livre ? Espace auteur →",
+            "width": 304,
+            "height": 19.1875,
+            "disabled": false
+          }
+        ]
+      },
+      "screenshot": "/tmp/ux-b-editeur-anonymous-390.png",
+      "injection": "script loaded",
+      "overlayScreenshot": "/tmp/ux-b-editeur-anonymous-390-overlay.png",
+      "logs": [
+        {
+          "type": "info",
+          "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+        },
+        {
+          "type": "log",
+          "text": "[HMR] connected"
+        },
+        {
+          "type": "error",
+          "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+        },
+        {
+          "type": "error",
+          "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+        },
+        {
+          "type": "startGroup",
+          "text": "%c[impeccable] 3 anti-patterns found color: oklch(84% 0.19 80.46); font-weight: bold"
+        },
+        {
+          "type": "log",
+          "text": "%cundersized-ui-text%c 10px functional text \"by Editheos\" (below 11px floor) color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "log",
+          "text": "%clow-contrast%c 4.3:1 (need 4.5:1) — text #64806b on #fffefa color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "log",
+          "text": "%ckicker-above-heading%c kicker \"ESPACE ÉDITEUR\" above h1 \"Accompagnez les auteurs\" color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "log",
+          "text": "%cstraggler%c \"disponible.\" alone on the last of 3 lines (27% of the measure) color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "endGroup",
+          "text": "console.groupEnd"
+        }
+      ]
+    },
+    {
+      "path": "/compte",
+      "state": "connected",
+      "width": 390,
+      "httpStatus": 200,
+      "page": {
+        "title": "L’Atelier by Editheos",
+        "text": "Aller au contenu\nToggle Sidebar\nEspace auteur\nDémonstration\n\nÀ VOTRE RYTHME\n\nBienvenue, Camille\n\nRetrouvez votre livre et choisissez votre prochaine étape.\n\nSession active.\n\nMes projets\n\nChaque livre a son espace.\n\nNouveau projet\nUne première page à écrire\n\nCréez votre projet, posez les bases de votre livre, puis commencez votre premier chapitre.\n\nCréer mon premier projet\nActualiser la liste",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "controls": [
+          {
+            "tag": "A",
+            "text": "Aller au contenu",
+            "width": 155.5,
+            "height": 48,
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Toggle Sidebar",
+            "width": 28,
+            "height": 28,
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Nouveau projet",
+            "width": 155.609375,
+            "height": 36,
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Créer mon premier projet",
+            "width": 210.375,
+            "height": 36,
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Actualiser la liste",
+            "width": 143.96875,
+            "height": 32,
+            "disabled": false
+          }
+        ]
+      },
+      "screenshot": "/tmp/ux-b-compte-connected-390.png",
+      "injection": "script loaded",
+      "overlayScreenshot": "/tmp/ux-b-compte-connected-390-overlay.png",
+      "logs": [
+        {
+          "type": "info",
+          "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+        },
+        {
+          "type": "log",
+          "text": "[HMR] connected"
+        },
+        {
+          "type": "startGroup",
+          "text": "%c[impeccable] 1 anti-pattern found color: oklch(84% 0.19 80.46); font-weight: bold"
+        },
+        {
+          "type": "log",
+          "text": "%clow-contrast%c 4.3:1 (need 4.5:1) — text #64806b on #fffefa color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "log",
+          "text": "%cundersized-ui-text%c 10px functional text \"À VOTRE RYTHME\" (below 11px floor) color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "log",
+          "text": "%ckicker-above-heading%c kicker \"À VOTRE RYTHME\" above h1 \"Bienvenue, Camille\" color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "endGroup",
+          "text": "console.groupEnd"
+        }
+      ]
+    },
+    {
+      "path": "/editeur",
+      "state": "connected",
+      "width": 390,
+      "httpStatus": 200,
+      "page": {
+        "title": "L’Atelier by Editheos",
+        "text": "Aller au contenu\nToggle Sidebar\nEspace éditeur\nDémonstration\n\nVOTRE ACCOMPAGNEMENT\n\nBienvenue, Camille\n\nVos manuscrits et vos échanges, réunis au même endroit.\n\nSession active.\n\nEspace éditeur\nActualiser mes affectations\n\nAucune affectation éditoriale active.",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "controls": [
+          {
+            "tag": "A",
+            "text": "Aller au contenu",
+            "width": 155.5,
+            "height": 48,
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Toggle Sidebar",
+            "width": 28,
+            "height": 28,
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Actualiser mes affectations",
+            "width": 224.578125,
+            "height": 38,
+            "disabled": false
+          }
+        ]
+      },
+      "screenshot": "/tmp/ux-b-editeur-connected-390.png",
+      "injection": "script loaded",
+      "overlayScreenshot": "/tmp/ux-b-editeur-connected-390-overlay.png",
+      "logs": [
+        {
+          "type": "info",
+          "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+        },
+        {
+          "type": "log",
+          "text": "[HMR] connected"
+        },
+        {
+          "type": "startGroup",
+          "text": "%c[impeccable] 1 anti-pattern found color: oklch(84% 0.19 80.46); font-weight: bold"
+        },
+        {
+          "type": "log",
+          "text": "%clow-contrast%c 4.3:1 (need 4.5:1) — text #64806b on #fffefa color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "log",
+          "text": "%cundersized-ui-text%c 10px functional text \"VOTRE ACCOMPAGNEMENT\" (below 11px floor) color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "log",
+          "text": "%ckicker-above-heading%c kicker \"VOTRE ACCOMPAGNEMENT\" above h1 \"Bienvenue, Camille\" color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "endGroup",
+          "text": "console.groupEnd"
+        }
+      ]
+    },
+    {
+      "path": "/compte",
+      "state": "remote",
+      "base": "https://atelier-editheos.vercel.app",
+      "width": 390,
+      "httpStatus": 200,
+      "page": {
+        "title": "L’Atelier by Editheos",
+        "text": "ÉDITHEOS\nL’Atelier\nVotre compte\n\nDémonstration : utilisez uniquement des données fictives. Aucun courriel n’est envoyé.\n\nSe connecter\nCréer un compte\nAdresse e-mail\nMot de passe\n\nAu moins 12 caractères. La récupération de mot de passe n’est pas encore disponible.\n\nOuvrir ma session\nL’Atelier by Editheos",
+        "scrollWidth": 390,
+        "innerWidth": 390,
+        "controls": [
+          {
+            "tag": "A",
+            "text": "ÉDITHEOS",
+            "width": 97.140625,
+            "height": 16,
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Se connecter",
+            "width": 139.296875,
+            "height": 45,
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Créer un compte",
+            "width": 168.5625,
+            "height": 45,
+            "disabled": false
+          },
+          {
+            "tag": "INPUT",
+            "text": "email",
+            "width": 350,
+            "height": 41,
+            "disabled": false
+          },
+          {
+            "tag": "INPUT",
+            "text": "password",
+            "width": 350,
+            "height": 41,
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Ouvrir ma session",
+            "width": 178.59375,
+            "height": 45,
+            "disabled": false
+          }
+        ]
+      },
+      "screenshot": "/tmp/ux-b-compte-remote-390.png",
+      "logs": [
+        {
+          "type": "error",
+          "text": "Failed to load resource: the server responded with a status of 401 ()"
+        }
+      ]
+    },
+    {
+      "path": "/compte",
+      "state": "anonymous",
+      "width": 1280,
+      "httpStatus": 200,
+      "page": {
+        "title": "L’Atelier by Editheos",
+        "text": "L’Atelier\nby Editheos\n\nESPACE AUTEUR\n\nHeureux de vous retrouver\n\nUn espace pour vos idées, vos chapitres et votre progression.\n\nService indisponible. Réessayez dans quelques instants.\n\nSe connecter\nCréer un compte\nAdresse e-mail\nMot de passe\n\nAu moins 12 caractères. La récupération de mot de passe n’est pas encore disponible.\n\nOuvrir ma session\n\nDémonstration : utilisez des données fictives. Aucun courriel n’est envoyé.\n\nVous accompagnez des auteurs ? Espace éditeur →",
+        "scrollWidth": 1280,
+        "innerWidth": 1280,
+        "controls": [
+          {
+            "tag": "A",
+            "text": "L’Atelier by Editheos",
+            "width": 1100,
+            "height": 48,
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Se connecter",
+            "width": 191,
+            "height": 36,
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Créer un compte",
+            "width": 191,
+            "height": 36,
+            "disabled": false
+          },
+          {
+            "tag": "INPUT",
+            "text": "email",
+            "width": 398,
+            "height": 43,
+            "disabled": false
+          },
+          {
+            "tag": "INPUT",
+            "text": "password",
+            "width": 398,
+            "height": 43,
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Ouvrir ma session",
+            "width": 398,
+            "height": 36,
+            "disabled": false
+          },
+          {
+            "tag": "A",
+            "text": "Vous accompagnez des auteurs ? Espace éditeur →",
+            "width": 398,
+            "height": 19.1875,
+            "disabled": false
+          }
+        ]
+      },
+      "screenshot": "/tmp/ux-b-compte-anonymous-1280.png",
+      "injection": "script loaded",
+      "overlayScreenshot": "/tmp/ux-b-compte-anonymous-1280-overlay.png",
+      "logs": [
+        {
+          "type": "info",
+          "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+        },
+        {
+          "type": "log",
+          "text": "[HMR] connected"
+        },
+        {
+          "type": "error",
+          "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+        },
+        {
+          "type": "error",
+          "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+        },
+        {
+          "type": "startGroup",
+          "text": "%c[impeccable] 4 anti-patterns found color: oklch(84% 0.19 80.46); font-weight: bold"
+        },
+        {
+          "type": "log",
+          "text": "%cundersized-ui-text%c 10px functional text \"by Editheos\" (below 11px floor) color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "log",
+          "text": "%clow-contrast%c 4.3:1 (need 4.5:1) — text #64806b on #fffefa color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "log",
+          "text": "%ckicker-above-heading%c kicker \"ESPACE AUTEUR\" above h1 \"Heureux de vous retrouver\" color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "log",
+          "text": "%cstraggler%c \"progression.\" alone on the last of 2 lines (25% of the measure) color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "log",
+          "text": "%clow-contrast%c 4.4:1 (need 4.5:1) — text #67736a on #f0f2ed color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "endGroup",
+          "text": "console.groupEnd"
+        }
+      ]
+    },
+    {
+      "path": "/editeur",
+      "state": "anonymous",
+      "width": 1280,
+      "httpStatus": 200,
+      "page": {
+        "title": "L’Atelier by Editheos",
+        "text": "L’Atelier\nby Editheos\n\nESPACE ÉDITEUR\n\nAccompagnez les auteurs\n\nConnectez-vous avec le compte associé à vos affectations.\n\nService indisponible. Réessayez dans quelques instants.\n\nAdresse e-mail\nMot de passe\n\nAu moins 12 caractères. La récupération de mot de passe n’est pas encore disponible.\n\nOuvrir ma session\n\nDémonstration : utilisez des données fictives. Aucun courriel n’est envoyé.\n\nVous écrivez un livre ? Espace auteur →",
+        "scrollWidth": 1280,
+        "innerWidth": 1280,
+        "controls": [
+          {
+            "tag": "A",
+            "text": "L’Atelier by Editheos",
+            "width": 1100,
+            "height": 48,
+            "disabled": false
+          },
+          {
+            "tag": "INPUT",
+            "text": "email",
+            "width": 398,
+            "height": 43,
+            "disabled": false
+          },
+          {
+            "tag": "INPUT",
+            "text": "password",
+            "width": 398,
+            "height": 43,
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Ouvrir ma session",
+            "width": 398,
+            "height": 36,
+            "disabled": false
+          },
+          {
+            "tag": "A",
+            "text": "Vous écrivez un livre ? Espace auteur →",
+            "width": 398,
+            "height": 19.1875,
+            "disabled": false
+          }
+        ]
+      },
+      "screenshot": "/tmp/ux-b-editeur-anonymous-1280.png",
+      "injection": "script loaded",
+      "overlayScreenshot": "/tmp/ux-b-editeur-anonymous-1280-overlay.png",
+      "logs": [
+        {
+          "type": "info",
+          "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+        },
+        {
+          "type": "log",
+          "text": "[HMR] connected"
+        },
+        {
+          "type": "error",
+          "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+        },
+        {
+          "type": "error",
+          "text": "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+        },
+        {
+          "type": "startGroup",
+          "text": "%c[impeccable] 3 anti-patterns found color: oklch(84% 0.19 80.46); font-weight: bold"
+        },
+        {
+          "type": "log",
+          "text": "%cundersized-ui-text%c 10px functional text \"by Editheos\" (below 11px floor) color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "log",
+          "text": "%clow-contrast%c 4.3:1 (need 4.5:1) — text #64806b on #fffefa color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "log",
+          "text": "%ckicker-above-heading%c kicker \"ESPACE ÉDITEUR\" above h1 \"Accompagnez les auteurs\" color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "log",
+          "text": "%cstraggler%c \"affectations.\" alone on the last of 2 lines (27% of the measure) color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "endGroup",
+          "text": "console.groupEnd"
+        }
+      ]
+    },
+    {
+      "path": "/compte",
+      "state": "connected",
+      "width": 1280,
+      "httpStatus": 200,
+      "page": {
+        "title": "L’Atelier by Editheos",
+        "text": "Aller au contenu\nL’Atelier\nBY EDITHEOS\n\nMON ESPACE D’ÉCRITURE\n\nMes projets\nUn livre se construit un pas à la fois. Ouvrez votre projet pour poursuivre votre écriture.\nC\nCamille\ncamille@example.test\nToggle Sidebar\nEspace auteur\nDémonstration\n\nÀ VOTRE RYTHME\n\nBienvenue, Camille\n\nRetrouvez votre livre et choisissez votre prochaine étape.\n\nSession active.\n\nMes projets\n\nChaque livre a son espace.\n\nNouveau projet\nUne première page à écrire\n\nCréez votre projet, posez les bases de votre livre, puis commencez votre premier chapitre.\n\nCréer mon premier projet\nActualiser la liste",
+        "scrollWidth": 1280,
+        "innerWidth": 1280,
+        "controls": [
+          {
+            "tag": "A",
+            "text": "Aller au contenu",
+            "width": 155.5,
+            "height": 48,
+            "disabled": false
+          },
+          {
+            "tag": "A",
+            "text": "L’AtelierBY EDITHEOS",
+            "width": 200,
+            "height": 49.328125,
+            "disabled": false
+          },
+          {
+            "tag": "A",
+            "text": "Mes projets",
+            "width": 216,
+            "height": 32,
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "text": "CCamillecamille@example.test",
+            "width": 216,
+            "height": 60,
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Toggle Sidebar",
+            "width": 28,
+            "height": 28,
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Nouveau projet",
+            "width": 155.609375,
+            "height": 36,
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Créer mon premier projet",
+            "width": 210.375,
+            "height": 36,
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Actualiser la liste",
+            "width": 143.96875,
+            "height": 32,
+            "disabled": false
+          }
+        ]
+      },
+      "screenshot": "/tmp/ux-b-compte-connected-1280.png",
+      "injection": "script loaded",
+      "overlayScreenshot": "/tmp/ux-b-compte-connected-1280-overlay.png",
+      "logs": [
+        {
+          "type": "info",
+          "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+        },
+        {
+          "type": "log",
+          "text": "[HMR] connected"
+        },
+        {
+          "type": "startGroup",
+          "text": "%c[impeccable] 5 anti-patterns found color: oklch(84% 0.19 80.46); font-weight: bold"
+        },
+        {
+          "type": "log",
+          "text": "%cundersized-ui-text%c 10px functional text \"BY EDITHEOS\" (below 11px floor) color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "log",
+          "text": "%clow-contrast%c 4.3:1 (need 4.5:1) — text #67736a on #eef1ea (and 2 more) color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "log",
+          "text": "%clow-contrast%c 4.3:1 (need 4.5:1) — text #64806b on #fffefa color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "log",
+          "text": "%cundersized-ui-text%c 10px functional text \"À VOTRE RYTHME\" (below 11px floor) color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "log",
+          "text": "%ckicker-above-heading%c kicker \"À VOTRE RYTHME\" above h1 \"Bienvenue, Camille\" color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "log",
+          "text": "%coverused-font%c Primary font: arial (82% of text) color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "log",
+          "text": "%cnested-cards%c Card inside card color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "endGroup",
+          "text": "console.groupEnd"
+        }
+      ]
+    },
+    {
+      "path": "/editeur",
+      "state": "connected",
+      "width": 1280,
+      "httpStatus": 200,
+      "page": {
+        "title": "L’Atelier by Editheos",
+        "text": "Aller au contenu\nL’Atelier\nBY EDITHEOS\n\nACCOMPAGNER LES AUTEURS\n\nMes affectations\nRetrouvez les manuscrits qui vous sont confiés et les échanges avec leurs auteurs.\nC\nCamille\ncamille@example.test\nToggle Sidebar\nEspace éditeur\nDémonstration\n\nVOTRE ACCOMPAGNEMENT\n\nBienvenue, Camille\n\nVos manuscrits et vos échanges, réunis au même endroit.\n\nSession active.\n\nEspace éditeur\nActualiser mes affectations\n\nAucune affectation éditoriale active.",
+        "scrollWidth": 1280,
+        "innerWidth": 1280,
+        "controls": [
+          {
+            "tag": "A",
+            "text": "Aller au contenu",
+            "width": 155.5,
+            "height": 48,
+            "disabled": false
+          },
+          {
+            "tag": "A",
+            "text": "L’AtelierBY EDITHEOS",
+            "width": 200,
+            "height": 49.328125,
+            "disabled": false
+          },
+          {
+            "tag": "A",
+            "text": "Mes affectations",
+            "width": 216,
+            "height": 32,
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "text": "CCamillecamille@example.test",
+            "width": 216,
+            "height": 60,
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Toggle Sidebar",
+            "width": 28,
+            "height": 28,
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Actualiser mes affectations",
+            "width": 224.578125,
+            "height": 38,
+            "disabled": false
+          }
+        ]
+      },
+      "screenshot": "/tmp/ux-b-editeur-connected-1280.png",
+      "injection": "script loaded",
+      "overlayScreenshot": "/tmp/ux-b-editeur-connected-1280-overlay.png",
+      "logs": [
+        {
+          "type": "info",
+          "text": "%cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold"
+        },
+        {
+          "type": "log",
+          "text": "[HMR] connected"
+        },
+        {
+          "type": "startGroup",
+          "text": "%c[impeccable] 3 anti-patterns found color: oklch(84% 0.19 80.46); font-weight: bold"
+        },
+        {
+          "type": "log",
+          "text": "%cundersized-ui-text%c 10px functional text \"BY EDITHEOS\" (below 11px floor) color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "log",
+          "text": "%clow-contrast%c 4.3:1 (need 4.5:1) — text #67736a on #eef1ea (and 2 more) color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "log",
+          "text": "%clow-contrast%c 4.3:1 (need 4.5:1) — text #64806b on #fffefa color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "log",
+          "text": "%cundersized-ui-text%c 10px functional text \"VOTRE ACCOMPAGNEMENT\" (below 11px floor) color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "log",
+          "text": "%ckicker-above-heading%c kicker \"VOTRE ACCOMPAGNEMENT\" above h1 \"Bienvenue, Camille\" color: oklch(84% 0.19 80.46); font-weight: bold color: inherit JSHandle@node"
+        },
+        {
+          "type": "endGroup",
+          "text": "console.groupEnd"
+        }
+      ]
+    },
+    {
+      "path": "/compte",
+      "state": "remote",
+      "base": "https://atelier-editheos.vercel.app",
+      "width": 1280,
+      "httpStatus": 200,
+      "page": {
+        "title": "L’Atelier by Editheos",
+        "text": "ÉDITHEOS\nL’Atelier\nVotre compte\n\nDémonstration : utilisez uniquement des données fictives. Aucun courriel n’est envoyé.\n\nSe connecter\nCréer un compte\nAdresse e-mail\nMot de passe\n\nAu moins 12 caractères. La récupération de mot de passe n’est pas encore disponible.\n\nOuvrir ma session\nL’Atelier by Editheos",
+        "scrollWidth": 1280,
+        "innerWidth": 1280,
+        "controls": [
+          {
+            "tag": "A",
+            "text": "ÉDITHEOS",
+            "width": 97.140625,
+            "height": 16,
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Se connecter",
+            "width": 139.296875,
+            "height": 45,
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Créer un compte",
+            "width": 168.5625,
+            "height": 45,
+            "disabled": false
+          },
+          {
+            "tag": "INPUT",
+            "text": "email",
+            "width": 480,
+            "height": 41,
+            "disabled": false
+          },
+          {
+            "tag": "INPUT",
+            "text": "password",
+            "width": 480,
+            "height": 41,
+            "disabled": false
+          },
+          {
+            "tag": "BUTTON",
+            "text": "Ouvrir ma session",
+            "width": 178.59375,
+            "height": 45,
+            "disabled": false
+          }
+        ]
+      },
+      "screenshot": "/tmp/ux-b-compte-remote-1280.png",
+      "logs": [
+        {
+          "type": "error",
+          "text": "Failed to load resource: the server responded with a status of 401 ()"
+        }
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "B1",
+      "severity": "P2",
+      "issue": "Contrastes mesurés inférieurs au seuil 4,5:1",
+      "evidence": [
+        "#64806b sur #fffefa : 4,3:1, toutes vues locales",
+        "#67736a sur #f0f2ed : 4,4:1, connexion auteur",
+        "#67736a sur #eef1ea : 4,3:1, barre latérale desktop"
+      ],
+      "fix": "Assombrir les couleurs de texte secondaires et vérifier chaque fond réel."
+    },
+    {
+      "id": "B2",
+      "severity": "P3",
+      "issue": "Textes de marque et surtitres à 10 px",
+      "evidence": [
+        "by Editheos",
+        "À VOTRE RYTHME",
+        "VOTRE ACCOMPAGNEMENT"
+      ],
+      "qualification": "Taille réelle ; qualification functional du logo discutable, aucune violation WCAG de taille minimale déduite."
+    },
+    {
+      "id": "B3",
+      "severity": "P1",
+      "issue": "Écart entre déploiement Vercel et local",
+      "evidence": "Vercel affiche Votre compte et ancien en-tête ÉDITHEOS, local affiche Heureux de vous retrouver dans une carte."
+    }
+  ],
+  "falsePositiveOrAdvisory": [
+    "kicker-above-heading : choix éditorial à juger par Assessment A, pas défaut automatique",
+    "overused-font Arial : signal stylistique, pas violation",
+    "nested-cards sur empty-state : signal structurel, pas défaut automatique",
+    "straggler : détail de composition non bloquant"
+  ],
+  "notes": {
+    "overflow": "Aucun débordement horizontal sur les 10 captures à 390×844 et 1280×844",
+    "remote": "Deux GET page Vercel /compte, aucune écriture distante ; 401 session attendu hors connexion. Aucun overlay distant.",
+    "local": "503 session sur états anonymes ; service indisponible visible. États connectés simulés : utilisateur fictif et listes vides, parcours authentification réel non validé.",
+    "browserVisibility": "Chromium headless ; onglets non présentés humainement. Captures inspectables.",
+    "overlay": "Préflight mutation réussi ; script chargé et détecteur exécuté sur 8 vues locales ; capture overlay vérifiée visuellement.",
+    "cleanup": "Serveur port 8400 arrêté via live-server stop --keep-inject. Next laissé actif. Premier navigateur interrompu après attente networkidle ; second terminé et fermé.",
+    "temporaryFiles": "Captures /tmp/ux-b-*.png et journal /tmp/ux-b-browser-results.json conservés comme preuves ; scripts temporaires supprimés."
+  }
+}

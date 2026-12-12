@@ -11,7 +11,7 @@ export default function Home() {
   return <div className="landing">
     <a className="skip-link" href="#contenu">Aller au contenu</a>
     <header className="landing-header"><a className="landing-brand" href="/" aria-label="L’Atelier by Editheos, accueil">L’Atelier<span>BY EDITHEOS</span></a>
-      <nav aria-label="Navigation principale"><a href="#methode">La méthode</a><a href="#parcours">Les parcours</a><a href="/compte">Mon espace <span aria-hidden="true">↗</span></a></nav></header>
+      <nav aria-label="Navigation principale"><a href="#methode">La méthode</a><a href="#parcours">Les parcours</a><a href="/editeur">Espace éditeur</a><a href="/compte">Mon espace <span aria-hidden="true">↗</span></a></nav></header>
     <main id="contenu">
       <section className="landing-hero" aria-labelledby="titre">
         <div><p className="eyebrow">UNE IDÉE. VOTRE VOIX. UN LIVRE.</p><h1 id="titre">Votre livre<br />commence <em>ici.</em></h1>

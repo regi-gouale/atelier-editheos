@@ -1,4 +1,6 @@
 'use client';
+import {Button} from '@/components/ui/button';
+
 import { useEffect, useRef, useState } from 'react';
 import { applicationFields, emptyApplication, type Application } from '../../src/domain/application';
 type Command = { kind: 'draft'|'submit'|'plan'; body: { mutationId: string; expectedRevision: number; answers?: Application; chapterCount?: number } };
@@ -33,24 +35,24 @@ export default function ProjectDossier({ userId, spaceId }: { userId: string; sp
     }catch{setMessage('Enregistrement non confirmé. Reprenez la même demande.');}finally{lock.current=false;setBusy(false);}
   }
   function download(){const blob=new Blob([JSON.stringify({answers,reader,subject,revision,pending,history},null,2)],{type:'application/json'});const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='candidature-copie-locale.json';a.click();URL.revokeObjectURL(u);}
-  const navigation=<button type="button" disabled={busy||!!pending||revision===null} onClick={()=>send('draft',true)}>Continuer vers Mon livre</button>;
-  if(!open)return <button type="button" onClick={load}>Ma candidature et mon plan</button>;
-  return <section aria-label="Dossier du livre"><p role="status">{message}</p><button type="button" disabled={busy||!!pending} onClick={load}>Charger le dossier</button>
-    {comparison&&<aside aria-label="Comparer la candidature"><h4>Réponses enregistrées sur le serveur</h4>{Object.entries(applicationFields).map(([field,label])=><p key={field}>{label} : {comparison.draft[field as keyof Application]||'Non renseigné'}</p>)}<button type="button" disabled={busy||!!pending} onClick={()=>{setRevision(comparison.bookRevision);persist(answers,null,comparison.bookRevision);setComparison(null);setMessage('Votre saisie conservée est prête à être enregistrée sur la version comparée.');}}>Conserver mes réponses sur cette version</button></aside>}
+  const navigation=<Button variant="outline" type="button" disabled={busy||!!pending||revision===null} onClick={()=>send('draft',true)}>Continuer vers Mon livre</Button>;
+  if(!open)return <Button variant="outline" type="button" onClick={load}>Ma candidature et mon plan</Button>;
+  return <section aria-label="Dossier du livre"><p role="status">{message}</p><Button variant="outline" type="button" disabled={busy||!!pending} onClick={load}>Charger le dossier</Button>
+    {comparison&&<aside aria-label="Comparer la candidature"><h4>Réponses enregistrées sur le serveur</h4>{Object.entries(applicationFields).map(([field,label])=><p key={field}>{label} : {comparison.draft[field as keyof Application]||'Non renseigné'}</p>)}<Button variant="outline" type="button" disabled={busy||!!pending} onClick={()=>{setRevision(comparison.bookRevision);persist(answers,null,comparison.bookRevision);setComparison(null);setMessage('Votre saisie conservée est prête à être enregistrée sur la version comparée.');}}>Conserver mes réponses sur cette version</Button></aside>}
     <h3>Ma candidature</h3>
     <p>Présentez votre projet à l’équipe éditoriale afin qu’elle puisse mieux le comprendre et vous proposer un accompagnement personnalisé et de qualité.</p>
     <p>Tous les champs doivent être renseignés : veillez à répondre à chaque question avant de soumettre votre candidature.</p>
     <p>Vous pouvez enregistrer vos réponses à tout moment, puis revenir les compléter ultérieurement si nécessaire.</p>
     {navigation}<p>Sujet : {subject||'À compléter dans Mon livre'}</p><p>Lecteur cible : {reader||'À compléter dans Mon livre'}</p>
     <fieldset disabled={busy||!!pending}><legend>Réponses de candidature</legend>{Object.entries(applicationFields).map(([field,label])=><label key={field} htmlFor={`${spaceId}-${field}`}>{label}<textarea id={`${spaceId}-${field}`} aria-label={label} value={answers[field as keyof Application]} onChange={e=>edit(field as keyof Application,e.target.value)}/></label>)}</fieldset>
-    <button type="button" disabled={busy||!!pending||revision===null} onClick={()=>send('draft')}>Enregistrer le brouillon de candidature</button>
-    <button type="button" disabled={busy||!!pending||revision===null||dirty} onClick={()=>send('submit')}>Soumettre ma candidature</button>
+    <Button variant="outline" type="button" disabled={busy||!!pending||revision===null} onClick={()=>send('draft')}>Enregistrer le brouillon de candidature</Button>
+    <Button variant="outline" type="button" disabled={busy||!!pending||revision===null||dirty} onClick={()=>send('submit')}>Soumettre ma candidature</Button>
     <p>Enregistrez puis soumettez explicitement. Les limites sujet 2 000 mots et lecteur 1 000 mots sont contrôlées à la soumission.</p>
-    {navigation}<button type="button" onClick={download}>Télécharger mes réponses</button>
-    {pending&&<button type="button" disabled={busy} onClick={()=>send(pending.kind)}>Reprendre la demande du dossier</button>}
+    {navigation}<Button variant="outline" type="button" onClick={download}>Télécharger mes réponses</Button>
+    {pending&&<Button variant="outline" type="button" disabled={busy} onClick={()=>send(pending.kind)}>Reprendre la demande du dossier</Button>}
     <h3>Confirmer la structure du plan</h3><p>Chaque chapitre doit avoir un titre, un objectif, deux ou trois idées et un volume positif. Aucun texte n’est supprimé.</p>
     <label>Nombre de chapitres souhaité<input type="number" min="1" step="1" value={count} disabled={busy||!!pending} onChange={e=>setCount(e.target.value)}/></label>
-    <button type="button" disabled={busy||!!pending||revision===null||!count} onClick={()=>send('plan')}>Confirmer le plan</button>
+    <Button variant="outline" type="button" disabled={busy||!!pending||revision===null||!count} onClick={()=>send('plan')}>Confirmer le plan</Button>
     <h4>Instantanés conservés</h4>{history.map(h=><details key={h.mutationId}><summary>{h.kind==='submit'?'Candidature soumise':'Plan confirmé'} — {h.committedAt} — révision {h.bookRevision}{h.kind==='plan'&&h.bookRevision!==revision?' (livre modifié depuis)':''}</summary><p>Lecteur examiné : {h.snapshot.reader||'Sans objet'}</p><p>Sujet : {h.snapshot.project?.profile.subject||'Sans objet'}</p>{h.snapshot.answers&&Object.entries(applicationFields).map(([field,label])=><p key={field}>{label} : {h.snapshot.answers![field as keyof Application]}</p>)}{h.snapshot.chapters&&<><p>{h.snapshot.chapterCount} chapitres ; somme des objectifs : {h.snapshot.totalTargetWords} mots ; objectif du livre : {h.snapshot.bookTargetWords??'non défini'}. Aucun ajustement automatique.</p><ol>{h.snapshot.chapters.map(ch=><li key={ch.chapterId}>{ch.title} — {ch.objective} — {ch.targetWords} mots</li>)}</ol></>}</details>)}
   </section>;
 }

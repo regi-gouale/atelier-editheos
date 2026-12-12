@@ -1,3 +1,4 @@
+import {Button} from '@/components/ui/button';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 type Command = { mutationId: string; expectedRevision: number; title: string };
 export default function ProjectTitle({ userId, spaceId, onSaved }: {
@@ -58,12 +59,12 @@ export default function ProjectTitle({ userId, spaceId, onSaved }: {
     finally { lock.current = false; setBusy(false); }
   }
   return <div>
-    {!open ? <button type="button" onClick={() => load()}>Modifier le titre</button> : <form onSubmit={save}>
+    {!open ? <Button variant="outline" type="button" onClick={() => load()}>Modifier le titre</Button> : <form onSubmit={save}>
       <label>Nouveau titre<input value={title} onChange={event => setTitle(event.target.value)} maxLength={300} disabled={busy || !!pending} /></label>
       <p role="status">{message}</p>
-      <button type="submit" disabled={busy || revision === null}>{busy ? 'Enregistrement…' : pending ? 'Reprendre le renommage' : 'Enregistrer le titre'}</button>
-      {!pending && <button type="button" disabled={busy} onClick={() => load(true)}>Recharger la version du projet</button>}
-      {!pending && <button type="button" disabled={busy} onClick={() => { setOpen(false); setRevision(null); }}>Fermer</button>}
+      <Button variant="outline" type="submit" disabled={busy || revision === null}>{busy ? 'Enregistrement…' : pending ? 'Reprendre le renommage' : 'Enregistrer le titre'}</Button>
+      {!pending && <Button variant="outline" type="button" disabled={busy} onClick={() => load(true)}>Recharger la version du projet</Button>}
+      {!pending && <Button variant="outline" type="button" disabled={busy} onClick={() => { setOpen(false); setRevision(null); }}>Fermer</Button>}
     </form>}
   </div>;
 }

@@ -1,4 +1,6 @@
 'use client';
+import {Button} from '@/components/ui/button';
+
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { z } from 'zod';
 const fields = z.object({ title: z.string(), objective: z.string(), ideas: z.string(), targetWords: z.string() });
@@ -62,7 +64,7 @@ export default function ChapterPlan({ userId, spaceId, chapterId }: { userId: st
     try { keep(local ? { ...draft, revision: server.revision, mutationId: null } : server); setServer(null); setMessage(local ? 'Plan local conservé ; enregistrez pour confirmer.' : 'Version serveur reprise.'); }
     catch { setMessage('Stockage indisponible ; saisie conservée.'); }
   }
-  if (!open) return <button type="button" onClick={() => load()}>Modifier le plan</button>;
+  if (!open) return <Button variant="outline" type="button" onClick={() => load()}>Modifier le plan</Button>;
   return <form aria-label="Modifier le plan" onSubmit={save}>
     <h4>Modifier le plan</h4><p role="status">{message}</p>
     <fieldset disabled={busy || !!draft.mutationId}><legend>Plan du chapitre</legend>
@@ -71,11 +73,11 @@ export default function ChapterPlan({ userId, spaceId, chapterId }: { userId: st
       <label>Idées, une par ligne<textarea value={draft.fields.ideas} onChange={e => edit('ideas', e.target.value)} /></label>
       <label>Volume cible en mots<input type="number" min="0" step="1" value={draft.fields.targetWords} onChange={e => edit('targetWords', e.target.value)} /></label>
     </fieldset>
-    <button type="submit" disabled={busy || draft.revision === null}>{draft.mutationId ? 'Reprendre le plan' : 'Enregistrer le plan'}</button>
-    <button type="button" disabled={busy || !!draft.mutationId} onClick={() => load(true)}>Comparer le plan serveur</button>
+    <Button variant="outline" type="submit" disabled={busy || draft.revision === null}>{draft.mutationId ? 'Reprendre le plan' : 'Enregistrer le plan'}</Button>
+    <Button variant="outline" type="button" disabled={busy || !!draft.mutationId} onClick={() => load(true)}>Comparer le plan serveur</Button>
     {server && <section aria-label="Plan serveur"><h5>Plan serveur</h5><p>{server.fields.title}</p><p>{server.fields.objective}</p><pre>{server.fields.ideas}</pre><p>Volume cible : {server.fields.targetWords || 'Non défini'}</p>
-      <button type="button" disabled={busy} onClick={() => choose(true)}>Conserver mon plan sur cette version</button>
-      <button type="button" disabled={busy} onClick={() => choose(false)}>Reprendre le plan serveur</button>
+      <Button variant="outline" type="button" disabled={busy} onClick={() => choose(true)}>Conserver mon plan sur cette version</Button>
+      <Button variant="outline" type="button" disabled={busy} onClick={() => choose(false)}>Reprendre le plan serveur</Button>
     </section>}
   </form>;
 }
