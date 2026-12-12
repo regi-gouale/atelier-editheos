@@ -9,9 +9,10 @@ export default function Home() {
         <p className="intro">Un espace pour organiser vos idées, écrire chapitre après chapitre et avancer avec un accompagnement éditorial.</p>
         <aside aria-label="État du développement">
           <strong>Application en construction</strong>
-          <p>Cette première version pose le socle technique. L’inscription, l’éditeur et la sauvegarde du manuscrit seront disponibles dans un prochain incrément.</p>
+          <p>Cette première version pose le socle technique. Le compte de démonstration est disponible. L’éditeur et la sauvegarde du manuscrit restent en développement.</p>
         </aside>
       </section>
+      <a href="/compte">Accéder à mon compte</a>
       <GoalCalculator />
       <footer>L’Atelier by Editheos</footer>
     </main>

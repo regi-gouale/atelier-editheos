@@ -91,4 +91,12 @@ Voir [la portée exacte et les scénarios](docs/manuscript-validation.md).
 
 Copier `.dev.vars.example` vers `.dev.vars`, générer deux secrets distincts de 32 caractères minimum (`BETTER_AUTH_SECRET` et `SERVICE_TOKEN`), puis lancer `npm run db:migrate` et `npm run worker`. Ces variables restent exclusivement côté serveur ; ne jamais préfixer les secrets par `NEXT_PUBLIC_`. Origine publique locale prévue : `http://localhost:3000`.
 
-`node scripts/test-auth-http.mjs` éprouve le Worker à `127.0.0.1:8787` avec des comptes fictifs. L’interface Next.js n’est pas encore raccordée. Le Worker exige le secret de service et la session pour `/api/v1/me`, ainsi que l’origine configurée pour les mutations d’authentification. Aucun endpoint de sauvegarde manuscrit n’est exposé à ce stade. [Preuves et limites du compte](docs/auth-validation.md).
+`node scripts/test-auth-http.mjs` éprouve le Worker à `127.0.0.1:8787` avec des comptes fictifs. L’interface Next.js est raccordée via le relais de même origine décrit ci-dessous. Le Worker exige le secret de service et la session pour `/api/v1/me`, ainsi que l’origine configurée pour les mutations d’authentification. Aucun endpoint de sauvegarde manuscrit n’est exposé à ce stade. [Preuves et limites du compte](docs/auth-validation.md).
+
+### Compte web et relais privé
+
+Copier `.env.example` vers `.env.local`. Renseigner `ATELIER_WORKER_URL` (origine du Worker), `ATELIER_PUBLIC_ORIGIN` (exactement `PUBLIC_ORIGIN` du Worker) et `ATELIER_SERVICE_TOKEN` (exactement `SERVICE_TOKEN`, au moins 32 caractères). Ne jamais committer ces fichiers privés. Pour la configuration locale Worker existante, utiliser `http://localhost:3000` dans les deux origines publiques et ouvrir cette même adresse. `127.0.0.1` et `localhost` sont des origines distinctes.
+
+Lancer Worker et Next.js dans deux terminaux, puis ouvrir `/compte`. Le relais n’expose que inscription, connexion, session, déconnexion et identité ; il n’accorde aucun droit de projet. La configuration manquante produit une erreur contrôlée.
+
+Test navigateur : `node scripts/test-account-browser.mjs` (Chromium installé ; `TEST_BASE_URL` configurable). Voir [preuves et limites](docs/account-web-validation.md). La création de projet depuis la session et l’éditeur connecté sont les prochaines étapes.
