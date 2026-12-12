@@ -1,0 +1,32 @@
+import {chromium} from 'playwright';
+import {expect} from '@playwright/test';
+import assert from 'node:assert/strict';
+import {setTimeout as delay} from 'node:timers/promises';
+const base=process.env.TEST_BASE_URL||'http://localhost:3000';
+const browser=await chromium.launch({headless:true});
+try{for(const width of [320,390,1280]){
+ await delay(11000);const context=await browser.newContext({viewport:{width,height:900}});const page=await context.newPage();page.setDefaultTimeout(15000);
+ await page.goto(base+'/compte');await page.getByRole('button',{name:'Créer un compte',exact:true}).click();
+ await page.getByLabel('Nom d’auteur').fill('Auteur fictif');await page.getByLabel('Adresse e-mail').fill(`dossier-${width}-${Date.now()}@example.test`);await page.getByLabel('Mot de passe',{exact:true}).fill('Demonstration-fictive-2026!');await page.getByRole('button',{name:'Créer mon compte',exact:true}).click();
+ await page.getByRole('heading',{name:'Mes projets'}).waitFor();await page.getByLabel('Titre du livre').fill('Livre du dossier');await page.getByRole('button',{name:'Créer mon projet',exact:true}).click();
+ await page.getByRole('button',{name:'Ma candidature et mon plan',exact:true}).click();const dossier=page.getByRole('region',{name:'Dossier du livre'});await dossier.getByRole('status').filter({hasText:'Dossier chargé.'}).waitFor();
+ assert.equal(await dossier.getByRole('button',{name:'Continuer vers Mon livre',exact:true}).count(),2);
+ const motivation=dossier.getByRole('textbox',{name:'Qu’est-ce qui vous motive à écrire ce livre ?',exact:true});await motivation.fill('Motivation fictive');
+ let saved;
+ await page.route('**/dossier/draft',async route=>{saved={url:route.request().url(),body:route.request().postDataJSON()};assert.equal((await route.fetch()).status(),200);await route.abort();});
+ await dossier.getByRole('button',{name:'Enregistrer le brouillon de candidature',exact:true}).click();await dossier.getByRole('status').filter({hasText:'Enregistrement non confirmé.'}).waitFor();await page.unroute('**/dossier/draft');await page.reload();
+ const replay=page.waitForRequest(r=>r.url()===saved.url&&r.method()==='POST');await dossier.getByRole('button',{name:'Reprendre la demande du dossier',exact:true}).click();assert.deepEqual((await replay).postDataJSON(),saved.body);await dossier.getByRole('status').filter({hasText:'Brouillon enregistré.'}).waitFor();await expect(motivation).toHaveValue('Motivation fictive');
+ await dossier.getByRole('button',{name:'Soumettre ma candidature',exact:true}).click();await dossier.getByRole('status').filter({hasText:'Dossier incomplet'}).waitFor();await expect(motivation).toHaveValue('Motivation fictive');
+ const root=saved.url.replace('/dossier/draft','');const get=async path=>(await context.request.get(path)).json();const post=async(path,data)=>{const r=await context.request.post(path,{headers:{Origin:base},data});assert.equal(r.status(),200,await r.text());return r.json();};
+ let project=await get(root);await post(root+'/profile',{mutationId:crypto.randomUUID(),expectedRevision:project.bookRevision,profile:{...project.profile,subject:'Sujet fictif',targetReader:'Lecteur initial'}});
+ await dossier.getByRole('button',{name:'Charger le dossier',exact:true}).click();await dossier.getByRole('status').filter({hasText:'Dossier chargé.'}).waitFor();
+ for(const label of ['Quelle expérience, quel vécu ou quelle formation nourrit votre projet ?','D’où vient l’idée d’écrire ce livre ?','Quels livres abordent déjà ce sujet ?','En quoi votre livre apportera-t-il un éclairage nouveau ?','Quel message souhaitez-vous transmettre au lecteur ?'])await dossier.getByRole('textbox',{name:label,exact:true}).fill('Réponse fictive');
+ await dossier.getByRole('button',{name:'Enregistrer le brouillon de candidature',exact:true}).click();await dossier.getByRole('status').filter({hasText:'Brouillon enregistré.'}).waitFor();await dossier.getByRole('button',{name:'Soumettre ma candidature',exact:true}).click();await dossier.getByRole('status').filter({hasText:'Candidature soumise.'}).waitFor();
+ for(const nav of [0,1]){await dossier.getByRole('button',{name:'Continuer vers Mon livre',exact:true}).nth(nav).click();await dossier.getByRole('status').filter({hasText:'Brouillon enregistré.'}).waitFor();}assert.equal((await get(root+'/dossier')).history.filter(h=>h.kind==='submit').length,1);
+ for(const title of ['Premier','Second']){const list=await get(root+'/chapters');await post(root+'/chapters',{mutationId:crypto.randomUUID(),expectedRevision:list.bookRevision,title,objective:'Objectif',ideas:['Un','Deux'],targetWords:1000});}
+ await page.getByRole('button',{name:'Mes chapitres',exact:true}).click();await page.getByRole('button',{name:'Réordonner les chapitres',exact:true}).click();const order=page.getByRole('region',{name:'Ordre des chapitres'});await order.getByRole('button',{name:'Descendre Premier'}).click();let moved;
+ await page.route('**/chapters/order',async route=>{moved={url:route.request().url(),body:route.request().postDataJSON()};assert.equal((await route.fetch()).status(),200);await route.abort();});await order.getByRole('button',{name:'Enregistrer l’ordre',exact:true}).click();await order.getByRole('status').filter({hasText:'Déplacement non confirmé.'}).waitFor();await page.unroute('**/chapters/order');await page.reload();await page.getByRole('button',{name:'Actualiser les chapitres',exact:true}).click();
+ const replayOrder=page.waitForRequest(r=>r.url()===moved.url&&r.method()==='POST');await order.getByRole('button',{name:'Reprendre le déplacement',exact:true}).click();assert.deepEqual((await replayOrder).postDataJSON(),moved.body);await order.getByRole('status').filter({hasText:'Ordre enregistré.'}).waitFor();assert.deepEqual((await get(root+'/chapters')).chapters.map(c=>c.title),['Second','Premier']);
+ await dossier.getByRole('button',{name:'Charger le dossier',exact:true}).click();await dossier.getByRole('button',{name:'Conserver mes réponses sur cette version',exact:true}).click();await dossier.getByLabel('Nombre de chapitres souhaité').fill('2');await dossier.getByRole('button',{name:'Confirmer le plan',exact:true}).click();await dossier.getByRole('status').filter({hasText:'Plan confirmé.'}).waitFor();
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth),false);await context.close();console.log(`Dossier et ordre Chromium ${width}: OK`);
+}}finally{await browser.close();}

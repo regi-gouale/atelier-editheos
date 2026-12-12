@@ -87,7 +87,7 @@ export class ProjectStore {
       b.title, b.revision AS bookRevision, s.time_zone AS timeZone,
       s.manuscript_quota AS manuscriptQuota, p.profile AS profileJson FROM spaces s JOIN books b ON b.space_id=s.id
       LEFT JOIN project_profiles p ON p.space_id=s.id
-      WHERE s.id=? AND s.owner_id=?`).bind(spaceId, actorId).first<Record<string, unknown> & { profileJson: string | null }>();
+      WHERE s.id=? AND s.owner_id=?`).bind(spaceId, actorId).first<{ spaceId: string; bookId: string; title: string; bookRevision: number; timeZone: string; manuscriptQuota: number; profileJson: string | null }>();
     if (!project) throw new ManuscriptError('NOT_FOUND', 404);
     const { profileJson, ...metadata } = project;
     const profile = profileJson ? JSON.parse(profileJson) : emptyProfile;

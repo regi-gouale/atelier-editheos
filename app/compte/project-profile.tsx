@@ -21,6 +21,7 @@ const fields = [
   ['problem', 'Problème du lecteur'], ['transformation', 'Transformation souhaitée'],
   ['message', 'Message essentiel'], ['tone', 'Ton'], ['style', 'Style'], ['format', 'Format souhaité'],
 ] as const;
+const genres = ['Récit de vie','Roman','Essai','Témoignage','Guide pratique','Poésie','Autre, à préciser'];
 const words = (value: string) => value.match(/\S+/gu)?.length ?? 0;
 export default function ProjectProfileForm({ userId, spaceId }: { userId: string; spaceId: string }) {
   const key = `atelier.project-profile.${userId}.${spaceId}`;
@@ -111,14 +112,14 @@ export default function ProjectProfileForm({ userId, spaceId }: { userId: string
   return <form className="project-profile" onSubmit={save} aria-label="Mon livre">
     <h3>Mon livre</h3>
     <p>Brouillon : aucun champ obligatoire. La copie de cet onglet ne remplace pas l’enregistrement serveur. Exportez-la avant de fermer l’onglet.</p>
-    <p>Le sujet et le lecteur cible ne consomment pas le quota du manuscrit. La candidature sera proposée ultérieurement.</p>
+    <p>Le sujet et le lecteur cible ne consomment pas le quota du manuscrit. Ces réponses alimentent la candidature ; une soumission conserve son propre instantané.</p>
     <fieldset disabled={busy || !!draft.mutationId}>
       <legend>Votre projet</legend>
       {fields.map(([name, label]) => <label key={name}>{label}
-        <textarea aria-label={label} aria-describedby={name === 'subject' || name === 'targetReader' ? `${spaceId}-${name}-count` : undefined} rows={name === 'subject' || name === 'targetReader' ? 5 : 2} value={draft.profile[name]} onChange={event => edit(name, event.target.value)} />
+        {name === 'genreCode' ? <select aria-label={label} value={draft.profile.genreCode} onChange={event => edit(name, event.target.value)}><option value="">À définir</option>{genres.map(genre=><option key={genre}>{genre}</option>)}{draft.profile.genreCode&&!genres.includes(draft.profile.genreCode)&&<option value={draft.profile.genreCode}>Valeur conservée : {draft.profile.genreCode}</option>}</select> : <textarea aria-label={label} aria-describedby={name === 'subject' || name === 'targetReader' ? `${spaceId}-${name}-count` : undefined} rows={name === 'subject' || name === 'targetReader' ? 5 : 2} value={draft.profile[name]} onChange={event => edit(name, event.target.value)} />}
         {(name === 'subject' || name === 'targetReader') && <span id={`${spaceId}-${name}-count`}>{words(draft.profile[name])} / {name === 'subject' ? 2000 : 1000} mots — repère de candidature ; dépassement conservé dans le brouillon.</span>}
       </label>)}
-      <p>Genre libre provisoire ; aucune classification automatique. Ancien genre conservé : {draft.profile.legacyGenre || 'aucun'}.</p>
+      <p>Liste de genres proposée, non taxonomie ratifiée. « Autre, à préciser » demande une précision avant soumission. Ancien genre conservé : {draft.profile.legacyGenre || 'aucun'}.</p>
       <label>Objectif personnel en mots<input type="number" min="0" step="1" max={Number.MAX_SAFE_INTEGER} value={draft.profile.targetWords ?? ''} onChange={event => edit('targetWords', event.target.value === '' ? null : Number(event.target.value))} /></label>
       <p>Vide ou zéro : objectif non défini. Cet objectif ne change pas le quota.</p>
       <label>Pages souhaitées<input type="number" min="0" step="1" max={Number.MAX_SAFE_INTEGER} value={draft.profile.desiredPages ?? ''} onChange={event => edit('desiredPages', event.target.value === '' ? null : Number(event.target.value))} /></label>

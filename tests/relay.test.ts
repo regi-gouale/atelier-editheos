@@ -86,3 +86,13 @@ it('relays chapter reads and saves with strict path, origin and transport bounda
   expect((await relay(req(detail + '/unexpected'), config, send)).status).toBe(404);
   expect(send).toHaveBeenCalledTimes(5);
 });
+it('relays chapter ordering and dossier commands with exact methods',async()=>{
+ const id='00000000-0000-4000-8000-000000000001';const send=vi.fn(async()=>new Response('{}'));
+ for(const suffix of ['chapters/order','dossier/draft','dossier/submit','dossier/plan']){
+  const path=`/api/v1/projects/${id}/${suffix}`;
+  expect((await relay(req(path),config,send)).status).toBe(200);
+  expect((await relay(new Request(config.publicOrigin+path),config,send)).status).toBe(405);
+ }
+ expect((await relay(new Request(config.publicOrigin+`/api/v1/projects/${id}/dossier`),config,send)).status).toBe(200);
+ expect((await relay(req(`/api/v1/projects/${id}/dossier`),config,send)).status).toBe(405);
+});

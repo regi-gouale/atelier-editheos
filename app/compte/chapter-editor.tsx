@@ -67,7 +67,7 @@ export default function ChapterEditor({ userId, spaceId, chapterId, title }: { u
   return <form onSubmit={save} aria-label={`Texte : ${title || 'Chapitre sans titre'}`}>
     <h4>{title || 'Chapitre sans titre'}</h4>
     <p>Texte simple. Enregistrez pour conserver sur le serveur ; exportez les modifications locales avant de fermer l’onglet.</p>
-    <label>Texte du chapitre<textarea rows={12} value={draft.content} disabled={busy || !!draft.mutationId} onChange={event => {
+    <label>Texte du chapitre<textarea data-editor-chapter={chapterId} data-pending={!!draft.mutationId} rows={12} value={draft.content} disabled={busy || !!draft.mutationId} onChange={event => {
       const next = { ...draft, content: event.target.value }; setDraft(next);
       try { remember(next); setMessage('Modifications locales, non enregistrées sur le serveur.'); }
       catch { setMessage('Copie locale indisponible. Exportez votre texte avant de quitter.'); }

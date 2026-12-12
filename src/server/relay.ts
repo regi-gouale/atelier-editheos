@@ -1,6 +1,6 @@
 export interface RelayConfig { workerUrl: string; publicOrigin: string; serviceToken: string }
 const routes = new Map([
-  ['/api/auth/sign-up/email', 'POST'], ['/api/auth/sign-in/email', 'POST'],
+  ['/api/v1/editorial','GET'], ['/api/auth/sign-up/email', 'POST'], ['/api/auth/sign-in/email', 'POST'],
   ['/api/auth/sign-out', 'POST'], ['/api/v1/projects', 'POST'], ['/api/auth/get-session', 'GET'], ['/api/v1/me', 'GET'],
 ]);
 const error = (code: string, status: number) => Response.json({ error: code }, {
@@ -8,10 +8,13 @@ const error = (code: string, status: number) => Response.json({ error: code }, {
 });
 export async function relay(request: Request, config: RelayConfig, send: typeof fetch = fetch) {
   const path = new URL(request.url).pathname;
-  const chapterRoute = /^\/api\/v1\/projects\/[a-f0-9-]{36}\/chapters(?:\/[a-f0-9-]{36}(?:\/plan)?)?$/.test(path);
-  const method = chapterRoute ? 'POST' : routes.get(path) ?? (/^\/api\/v1\/projects\/[a-f0-9-]{36}\/(?:title|profile)$/.test(path) ? 'POST' : undefined) ?? (/^\/api\/v1\/projects\/[a-f0-9-]{36}$/.test(path) ? 'GET' : undefined);
+  const chapterRoute = /^\/api\/v1\/projects\/[a-f0-9-]{36}\/chapters(?:\/[a-f0-9-]{36}(?:\/(?:plan|review))?)?$/.test(path);
+  const dossierRoute = /^\/api\/v1\/projects\/[a-f0-9-]{36}\/dossier(?:\/(?:draft|submit|plan))?$/.test(path);
+  const orderRoute = /^\/api\/v1\/projects\/[a-f0-9-]{36}\/chapters\/order$/.test(path);
+  const progressRoute = /^\/api\/v1\/projects\/[a-f0-9-]{36}\/progress$/.test(path);
+  const method = progressRoute ? 'POST' : dossierRoute ? (path.endsWith('/dossier') ? 'GET' : 'POST') : orderRoute ? 'POST' : chapterRoute ? 'POST' : routes.get(path) ?? (/^\/api\/v1\/projects\/[a-f0-9-]{36}\/(?:title|profile)$/.test(path) ? 'POST' : undefined) ?? (/^\/api\/v1\/projects\/[a-f0-9-]{36}$/.test(path) ? 'GET' : undefined);
   if (!method) return error('NOT_FOUND', 404);
-  if (method !== request.method && !((path === '/api/v1/projects' || (chapterRoute && !path.endsWith('/plan'))) && request.method === 'GET')) return error('METHOD_NOT_ALLOWED', 405);
+  if (method !== request.method && !((progressRoute || path === '/api/v1/projects' || (chapterRoute && !path.endsWith('/plan'))) && request.method === 'GET')) return error('METHOD_NOT_ALLOWED', 405);
   let upstream: URL;
   try {
     upstream = new URL(config.workerUrl);
@@ -32,7 +35,7 @@ export async function relay(request: Request, config: RelayConfig, send: typeof 
   }
   try {
     const body = request.method === 'POST' ? await request.text() : undefined;
-    if (body && new TextEncoder().encode(body).length > (chapterRoute ? 2097152 : path.endsWith('/profile') ? 524288 : 16384)) return error('BODY_TOO_LARGE', 413);
+    if (body && new TextEncoder().encode(body).length > ((chapterRoute || dossierRoute || orderRoute) ? 2097152 : path.endsWith('/profile') ? 524288 : 16384)) return error('BODY_TOO_LARGE', 413);
     const response = await send(new URL(path, upstream), {
       method: request.method, headers, body, redirect: 'manual', cache: 'no-store',
       signal: AbortSignal.timeout(10000),

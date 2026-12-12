@@ -1,5 +1,7 @@
 'use client';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import ProjectProgress from './project-progress';
+import ProjectDossier from './project-dossier';
 import Chapters from './chapters';
 import ProjectTitle from './project-title';
 import ProjectProfileForm from './project-profile';
@@ -65,7 +67,9 @@ export default function Projects({ userId }: { userId: string }) {
     <ul>{projects.map(project => <li key={project.spaceId}>
       <strong>{project.title || 'Livre sans titre'}</strong> — {project.timeZone}
       <ProjectTitle userId={userId} spaceId={project.spaceId} onSaved={refresh} />
-      <ProjectProfileForm userId={userId} spaceId={project.spaceId} />
+      <div id={`mon-livre-${project.spaceId}`}><ProjectProfileForm userId={userId} spaceId={project.spaceId} /></div>
+      <ProjectDossier userId={userId} spaceId={project.spaceId} />
+      <ProjectProgress userId={userId} spaceId={project.spaceId} />
       <Chapters userId={userId} spaceId={project.spaceId} />
     </li>)}</ul>
     <h3>Créer un projet</h3>

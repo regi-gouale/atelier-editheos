@@ -2,11 +2,11 @@
 
 ## État réel de cette première publication
 
-Socle Next.js, compte Better Auth, relais privé Worker/D1, création idempotente et lecture privée du projet. Sauvegarde manuscrit interne et calculateur Go disponibles. P1 reste en développement : interface projet, champs enrichis, édition connectée, candidature et workflow restent à réaliser. Aucun déploiement public effectué.
+Socle local Next.js/Go, Better Auth et Worker/D1 : projet, édition durable, plan réordonnable, candidature, revue éditoriale et progression connectée. Voir [le dossier de livraison P1](docs/p1-local-delivery.md) pour les commandes, critères et limites. Aucun déploiement public effectué ; intégrations fournisseurs et qualification de production non revendiquées.
 
 ## Démarrage local
 
-Node.js 24 et Go >= 1.24 requis pour les commandes ci-dessous (Go sur PATH ou TURBOPACK_GO).
+Node.js 24 et Go >= 1.24 requis pour les commandes ci-dessous (Go sur PATH).
 
 ```sh
 npm ci
@@ -61,7 +61,7 @@ l’idempotence transactionnelle des mutations. Le Worker HTTP est disponible ; 
 ## Route Go et calculateur d’objectif
 
 La page d’accueil appelle maintenant `POST /api/daily-goal`, route Go expérimentale
-sans stockage. Installer **Go >= 1.24** sur PATH (ou `TURBOPACK_GO`) pour `npm run dev`
+sans stockage. Installer **Go >= 1.24** sur PATH pour `npm run dev`
 et `npm run build`. Version vérifiée : Go 1.27.5. Turbopack est requis et utilisé par
 défaut ; `npm start` exécute le binaire compilé sans compilateur Go.
 

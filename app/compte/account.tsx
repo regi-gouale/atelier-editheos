@@ -1,4 +1,5 @@
 'use client';
+import EditorialDashboard from './editorial-dashboard';
 import { useEffect, useState, type FormEvent } from 'react';
 import Projects from './projects';
 type User = { userId: string; name: string; email: string };
@@ -49,6 +50,7 @@ export default function Account() {
   return <div className="account">
     <p role="status" aria-live="polite">{message}</p>
     {user ? <><h2>Bienvenue, {user.name}</h2><p>{user.email}</p>
+      <EditorialDashboard userId={user.userId} />
       <Projects key={user.userId} userId={user.userId} />
       <button disabled={busy} onClick={signOut}>Se déconnecter</button></> : <>
       <div className="account-modes" aria-label="Accès au compte">

@@ -66,7 +66,7 @@ export default function ChapterPlan({ userId, spaceId, chapterId }: { userId: st
   return <form aria-label="Modifier le plan" onSubmit={save}>
     <h4>Modifier le plan</h4><p role="status">{message}</p>
     <fieldset disabled={busy || !!draft.mutationId}><legend>Plan du chapitre</legend>
-      <label>Titre du chapitre<input value={draft.fields.title} onChange={e => edit('title', e.target.value)} /></label>
+      <label>Titre du chapitre<input data-plan-title={chapterId} value={draft.fields.title} onChange={e => edit('title', e.target.value)} /></label>
       <label>Objectif du chapitre<textarea value={draft.fields.objective} onChange={e => edit('objective', e.target.value)} /></label>
       <label>Idées, une par ligne<textarea value={draft.fields.ideas} onChange={e => edit('ideas', e.target.value)} /></label>
       <label>Volume cible en mots<input type="number" min="0" step="1" value={draft.fields.targetWords} onChange={e => edit('targetWords', e.target.value)} /></label>

@@ -30,7 +30,7 @@ async function signup(email: string) {
 }
 beforeAll(async () => {
   await open();
-  for (const file of ['0001_manuscript.sql', '0002_auth.sql', '0003_projects.sql', '0004_project_titles.sql', '0005_project_profiles.sql', '0006_chapter_creation.sql', '0007_chapter_plan_updates.sql', '0008_chapter_order.sql']) {
+  for (const file of ['0001_manuscript.sql', '0002_auth.sql', '0003_projects.sql', '0004_project_titles.sql', '0005_project_profiles.sql', '0006_chapter_creation.sql', '0007_chapter_plan_updates.sql', '0008_chapter_order.sql', '0009_project_dossiers.sql', '0010_editorial.sql','0011_writing_calendar.sql','0012_editorial_outbox.sql']) {
     const statements = readFileSync('migrations/' + file, 'utf8').replace(/^\s*--.*$/gm, '')
       .match(/CREATE TRIGGER[\s\S]*?\nEND;|(?:PRAGMA|CREATE TABLE|CREATE INDEX|CREATE UNIQUE INDEX)[\s\S]*?;/gi)!;
     await env.DB.batch(statements.map(sql => env.DB.prepare(sql)));
@@ -379,3 +379,139 @@ it('rolls back intermediate ranks and receipt on failure, serializes competing o
   expect(listed.chapters.map((x: { position: number }) => x.position)).toEqual(listed.chapters.map((_: unknown, i: number) => i + 1));
   expect((await request(base + '/order', undefined, alice)).status).toBe(405);
 });
+it('saves incomplete dossiers, rejects submission, retains immutable reader snapshot and durable replay', async () => {
+  const {spaceId}=await (await request('/api/v1/projects',command(),alice)).json();
+  const route=`/api/v1/projects/${spaceId}/dossier`;
+  expect((await request(route)).status).toBe(401);
+  expect((await request(route,undefined,bob)).status).toBe(404);
+  const answers={experience:'',motivation:'',origin:'',existingBooks:'',difference:'',message:''};
+  const draft={mutationId:crypto.randomUUID(),expectedRevision:0,answers};
+  const saved=await request(route+'/draft',draft,alice); expect(saved.status).toBe(200);
+  const receipt=await saved.json();
+  expect((await request(route+'/submit',{mutationId:crypto.randomUUID(),expectedRevision:1},alice)).status).toBe(422);
+  expect((await request(route+'/draft',{...draft,answers:{...answers,motivation:'autre'}},alice)).status).toBe(409);
+  const profile=(await (await request(`/api/v1/projects/${spaceId}`,undefined,alice)).json()).profile;
+  expect((await request(`/api/v1/projects/${spaceId}/profile`,{mutationId:crypto.randomUUID(),expectedRevision:1,profile:{...profile,subject:'Sujet fictif',targetReader:'Lecteur initial'}},alice)).status).toBe(200);
+  const complete=Object.fromEntries(Object.keys(answers).map(k=>[k,'Réponse fictive']));
+  expect((await request(route+'/draft',{mutationId:crypto.randomUUID(),expectedRevision:2,answers:complete},alice)).status).toBe(200);
+  const submission={mutationId:crypto.randomUUID(),expectedRevision:3};
+  const responses=await Promise.all([request(route+'/submit',submission,alice),request(route+'/submit',submission,alice)]);
+  expect(responses.map(r=>r.status)).toEqual([200,200]); const snapshot=await responses[0].json(); expect(await responses[1].json()).toEqual(snapshot);
+  expect(snapshot.snapshot.reader).toBe('Lecteur initial');
+  expect((await request(`/api/v1/projects/${spaceId}/profile`,{mutationId:crypto.randomUUID(),expectedRevision:4,profile:{...profile,subject:'Sujet modifié',targetReader:'Nouveau lecteur'}},alice)).status).toBe(200);
+  expect(await (await request(route+'/submit',submission,alice)).json()).toEqual(snapshot);
+  expect(await (await request(route+'/draft',draft,alice)).json()).toEqual(receipt);
+  const history=await (await request(route,undefined,alice)).json();expect(history.history[0].snapshot.reader).toBe('Lecteur initial');
+  await platform.dispose();await open();expect(await (await request(route+'/submit',submission,alice)).json()).toEqual(snapshot);
+  await env.DB.prepare('UPDATE spaces SET owner_id=? WHERE id=?').bind('revoked',spaceId).run();
+  expect((await request(route+'/submit',submission,alice)).status).toBe(404);
+},30000);
+it('checks plan completeness, exact count, revision and rolls back dossier failures',async()=>{
+  const {spaceId}=await (await request('/api/v1/projects',command(),alice)).json();const root=`/api/v1/projects/${spaceId}`;
+  expect((await request(root+'/dossier/plan',{mutationId:crypto.randomUUID(),expectedRevision:0,chapterCount:1},alice)).status).toBe(422);
+  const create={mutationId:crypto.randomUUID(),expectedRevision:0,title:'Départ',objective:'Objectif',ideas:['Un','Deux'],targetWords:1000};
+  expect((await request(root+'/chapters',create,alice)).status).toBe(200);
+  const c={mutationId:crypto.randomUUID(),expectedRevision:1,chapterCount:1};
+  expect((await request(root+'/dossier/plan',{...c,chapterCount:2},alice)).status).toBe(422);
+  expect((await request(root+'/dossier/plan',{...c,expectedRevision:0},alice)).status).toBe(412);
+  const result=await request(root+'/dossier/plan',c,alice);expect(result.status).toBe(200);
+  expect((await result.json()).snapshot.totalTargetWords).toBe(1000);
+  await env.DB.prepare("CREATE TRIGGER dossier_test_fail BEFORE UPDATE ON books BEGIN SELECT RAISE(ABORT,'test failure'); END").run();
+  const fail={mutationId:crypto.randomUUID(),expectedRevision:2,chapterCount:1};
+  expect((await request(root+'/dossier/plan',fail,alice)).status).toBe(500);
+  await env.DB.prepare('DROP TRIGGER dossier_test_fail').run();
+  expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM dossier_mutations WHERE mutation_id=?').bind(fail.mutationId).first()).toEqual({n:0});
+  expect((await (await request(root+'/dossier',undefined,alice)).json()).bookRevision).toBe(2);
+});
+it('keeps over-limit subject and reader drafts, permits exact limits and rejects identity injection',async()=>{
+ const {spaceId}=await (await request('/api/v1/projects',command(),alice)).json();const root=`/api/v1/projects/${spaceId}`;
+ const answers={experience:'Expérience',motivation:'Motivation',origin:'Origine',existingBooks:'Livres',difference:'Différence',message:'Message'};
+ expect((await request(root+'/dossier/draft',{mutationId:crypto.randomUUID(),expectedRevision:0,answers,actorId:'forged'},alice)).status).toBe(400);
+ expect((await request(root+'/dossier/draft',{mutationId:crypto.randomUUID(),expectedRevision:0,answers},alice,{Origin:'https://evil.test'})).status).toBe(403);
+ expect((await request(root+'/dossier/draft',{mutationId:crypto.randomUUID(),expectedRevision:0,answers},alice)).status).toBe(200);
+ const profile=(await (await request(root,undefined,alice)).json()).profile;
+ let revision=1;
+ for(const [subjectWords,readerWords,status] of [[2001,1000,422],[2000,1001,422],[2000,1000,200]]){
+  const p={...profile,subject:Array(subjectWords).fill('été').join(' '),targetReader:Array(readerWords).fill('lecteur').join(' ')};
+  expect((await request(root+'/profile',{mutationId:crypto.randomUUID(),expectedRevision:revision++,profile:p},alice)).status).toBe(200);
+  const submitted=await request(root+'/dossier/submit',{mutationId:crypto.randomUUID(),expectedRevision:revision},alice);expect(submitted.status).toBe(status);
+  if(status===200)revision++;
+  expect((await (await request(root,undefined,alice)).json()).profile).toEqual(p);
+ }
+ expect(await env.DB.prepare('SELECT COALESCE(SUM(word_count),0) AS n FROM chapters WHERE space_id=?').bind(spaceId).first()).toEqual({n:0});
+});
+it('enforces editorial assignments, closed transitions, threads, resubmission and invalidation',async()=>{
+ const {spaceId}=await (await request('/api/v1/projects',command(),alice)).json();const root=`/api/v1/projects/${spaceId}`;
+ const created=await (await request(root+'/chapters',{mutationId:crypto.randomUUID(),expectedRevision:0,title:'Chapitre',objective:'Objectif',ideas:['Un','Deux'],targetWords:1000},alice)).json();
+ const id=created.chapterId,chapter=root+'/chapters/'+id,review=chapter+'/review';
+ expect((await request(review,undefined,bob)).status).toBe(404);
+ const bobId=(await (await request('/api/v1/me',undefined,bob)).json()).userId;
+ await env.DB.prepare('INSERT INTO editorial_assignments(space_id,editor_id,can_decide) VALUES(?,?,1)').bind(spaceId,bobId).run();
+ expect((await request('/api/v1/editorial',undefined,bob)).status).toBe(200);
+ expect((await (await request('/api/v1/editorial',undefined,bob)).json()).projects.some((p:{spaceId:string})=>p.spaceId===spaceId)).toBe(true);
+ expect((await request(chapter,{mutationId:crypto.randomUUID(),expectedRevision:0,content:'Texte fictif à examiner.'},bob)).status).toBe(404);
+ await request(chapter,{mutationId:crypto.randomUUID(),expectedRevision:0,content:'Texte fictif à examiner.'},alice);
+ const state=async()=>await (await request(review,undefined,alice)).json();
+ const mutate=async(action:Record<string,unknown>,cookie=alice,status=200)=>{const s=await state();const c={mutationId:crypto.randomUUID(),expectedRevision:s.revision,expectedVersion:s.version,...action};const r=await request(review,c,cookie);expect(r.status,await r.clone().text()).toBe(status);return {c,result:await r.json()};};
+ const transition=(to:string,cookie=alice,reason='Motif fictif',status=200)=>mutate({action:'transition',to,reason},cookie,status);
+ await transition('Validé',bob,'',409);
+ await transition('Écrit');await transition('À relire par l’auteur');await transition('À analyser par l’éditeur');
+ await mutate({action:'thread',kind:'Question',start:0,end:5,quote:'Texte',text:'Question fictive'},bob);
+ let s=await state(),t=s.document.threads[0];
+ await mutate({action:'close',threadId:t.id,expectedThreadVersion:t.version,text:'Auteur ne clôture pas'},alice,403);
+ await mutate({action:'signal',threadId:t.id,expectedThreadVersion:t.version,text:''});
+ s=await state();t=s.document.threads[0];expect(t.status).toBe('Ouvert');expect(t.signals).toHaveLength(1);
+ await transition('Validé',bob,'',409);await transition('Correction demandée',bob);
+ await request(chapter,{mutationId:crypto.randomUUID(),expectedRevision:s.revision,content:'Texte fictif corrigé.'},alice);
+ expect((await state()).document.state).toBe('Correction demandée');
+ await transition('Corrigé',alice,'',422);await transition('Corrigé');await transition('Validé',bob,'',409);await transition('Correction demandée',bob,'Motif',409);
+ await transition('À analyser par l’éditeur');s=await state();t=s.document.threads[0];
+ await mutate({action:'close',threadId:t.id,expectedThreadVersion:t.version,text:'Résolution examinée'},bob);
+ await transition('Validé',bob,'',409);s=await state();t=s.document.threads[0];
+ await mutate({action:'verify',threadId:t.id,expectedThreadVersion:t.version,text:'Ancre examinée sur le texte corrigé'},bob);
+ const decision=await transition('Validé',bob);await transition('Prêt pour publication',bob);
+ const replay=await request(review,decision.c,bob);expect(replay.status).toBe(200);expect(await replay.json()).toEqual(decision.result);
+ s=await state();t=s.document.threads[0];await mutate({action:'reopen',threadId:t.id,expectedThreadVersion:t.version,text:'Nouvelle question auteur'});
+ expect((await state()).document.state).toBe('Correction demandée');expect((await state()).document.validatedRevision).toBeNull();
+ await transition('Corrigé');await transition('En cours');expect((await state()).document.threads[0].signals).toHaveLength(1);
+ await env.DB.prepare('DELETE FROM editorial_assignments WHERE space_id=? AND editor_id=?').bind(spaceId,bobId).run();
+ expect((await request(review,decision.c,bob)).status).toBe(404);expect((await request(review,undefined,bob)).status).toBe(404);
+},30000);
+it('connects progression to durable text and prospective calendars without conflating quota or activity',async()=>{
+ const {spaceId}=await (await request('/api/v1/projects',command(),alice)).json();const root=`/api/v1/projects/${spaceId}`;
+ let project=await (await request(root,undefined,alice)).json();
+ await request(root+'/profile',{mutationId:crypto.randomUUID(),expectedRevision:0,profile:{...project.profile,targetWords:1000,format:'A5'}},alice);
+ const created=await (await request(root+'/chapters',{mutationId:crypto.randomUUID(),expectedRevision:1,title:'Progression',objective:'Objectif',ideas:['Un','Deux'],targetWords:500},alice)).json();
+ const progress=await (await request(root+'/progress',undefined,alice)).json();expect(progress.words).toBe(0);expect(progress.percent).toBe(0);expect(progress.remainingGoal).toBeNull();
+ const today=progress.today;const c={mutationId:crypto.randomUUID(),expectedRevision:2,startDate:today,endDate:today,weekdays:[0,1,2,3,4,5,6],wordsPerPage:250,frontPages:2};
+ expect((await request(root+'/progress',c,bob)).status).toBe(404);
+ const r=await request(root+'/progress',c,alice);expect(r.status,await r.clone().text()).toBe(200);const receipt=await r.json();
+ const text={mutationId:crypto.randomUUID(),expectedRevision:0,content:'Un deux trois quatre cinq'};
+ expect((await request(root+'/chapters/'+created.chapterId,text,alice)).status).toBe(200);
+ const next=await (await request(root+'/progress',undefined,alice)).json();expect(next).toMatchObject({words:5,targetWords:1000,percent:0.5,writtenDays:1,writtenToday:5,estimatedPages:3,remainingScheduledDays:1});expect(next.dayGoal.wordsPerDay).toBe(1000);expect(next.remainingGoal.wordsPerDay).toBe(995);
+ expect(await (await request(root+'/progress',c,alice)).json()).toEqual(receipt);
+ await request(root+'/chapters/'+created.chapterId,{...text,mutationId:crypto.randomUUID(),expectedRevision:1,content:'Un deux trois quatre six'},alice);
+ const correction=await (await request(root+'/progress',undefined,alice)).json();expect(correction.writtenDays).toBe(1);expect(correction.writtenToday).toBe(5);
+ const newCalendar={...c,mutationId:crypto.randomUUID(),expectedRevision:correction.bookRevision,weekdays:[]};expect((await request(root+'/progress',newCalendar,alice)).status).toBe(200);
+ const future=await (await request(root+'/progress',undefined,alice)).json();expect(future.remainingScheduledDays).toBe(1);expect(future.pendingCalendar.settings.weekdays).toEqual([]);
+ const {ProgressStore}=await import('../src/server/progress');const tomorrow=new Date(Date.parse(today)+86400000+12*3600000);const rested=await new ProgressStore(env.DB).read(spaceId,(await (await request('/api/v1/me',undefined,alice)).json()).userId,tomorrow);expect(rested.remainingGoal?.wordsPerDay).toBeNull();expect(rested.remainingGoal?.needsSchedule).toBe(true);
+ expect((await request(root+'/progress',undefined,bob)).status).toBe(404);
+},30000);
+it('rolls back editorial decisions with outbox failure and invalidates validation on a title change',async()=>{
+ const {spaceId}=await (await request('/api/v1/projects',command(),alice)).json();const root=`/api/v1/projects/${spaceId}`;
+ const created=await (await request(root+'/chapters',{mutationId:crypto.randomUUID(),expectedRevision:0,title:'Original',objective:'Objectif',ideas:['Un','Deux'],targetWords:1000},alice)).json();const chapter=root+'/chapters/'+created.chapterId,review=chapter+'/review';
+ await request(chapter,{mutationId:crypto.randomUUID(),expectedRevision:0,content:'Texte fictif'},alice);
+ const bobId=(await (await request('/api/v1/me',undefined,bob)).json()).userId;await env.DB.prepare('INSERT INTO editorial_assignments VALUES(?,?,1)').bind(spaceId,bobId).run();
+ const state=async()=>await (await request(review,undefined,alice)).json();
+ const transition=async(to:string,cookie=alice)=>{const s=await state();const c={mutationId:crypto.randomUUID(),expectedRevision:s.revision,expectedVersion:s.version,action:'transition',to,reason:'Motif'};const r=await request(review,c,cookie);expect(r.status,await r.clone().text()).toBe(200);return c;};
+ await transition('Écrit');await transition('À relire par l’auteur');await transition('À analyser par l’éditeur');
+ const s=await state(),c={mutationId:crypto.randomUUID(),expectedRevision:s.revision,expectedVersion:s.version,action:'transition',to:'Validé',reason:''};
+ await env.DB.prepare("CREATE TRIGGER editorial_fail BEFORE INSERT ON editorial_outbox BEGIN SELECT RAISE(ABORT,'injected failure'); END").run();
+ expect((await request(review,c,bob)).status).toBe(500);await env.DB.prepare('DROP TRIGGER editorial_fail').run();
+ expect((await state()).document.state).toBe('À analyser par l’éditeur');expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM editorial_mutations WHERE mutation_id=?').bind(c.mutationId).first()).toEqual({n:0});
+ const results=await Promise.all([request(review,c,bob),request(review,c,bob)]);expect(results.map(r=>r.status)).toEqual([200,200]);expect(await results[0].json()).toEqual(await results[1].json());
+ expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM editorial_outbox WHERE mutation_id=?').bind(c.mutationId).first()).toEqual({n:1});
+ const list=await (await request(root+'/chapters',undefined,alice)).json();expect((await request(chapter+'/plan',{mutationId:crypto.randomUUID(),expectedRevision:list.bookRevision,title:'Titre modifié',objective:'Objectif',ideas:['Un','Deux'],targetWords:1000},alice)).status).toBe(200);
+ expect((await state()).document).toMatchObject({state:'En cours',validatedRevision:null});
+ await platform.dispose();await open();expect((await state()).document.state).toBe('En cours');expect((await state()).document.history.some((h:{action:string})=>h.action==='title_changed')).toBe(true);
+},30000);

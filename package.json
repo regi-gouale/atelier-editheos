@@ -11,7 +11,7 @@
     "db:migrate": "wrangler d1 migrations apply atelier --local",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "test:e2e": "playwright test"
+    "test:e2e": "node scripts/test-browser.mjs"
   },
   "dependencies": {
     "next": "16.5.1",
