@@ -148,3 +148,17 @@ n’est pas confirmée. Aucune soumission de candidature dans cet incrément.
 Parcours local : `node scripts/test-profile-browser.mjs`, avec Chromium installé
 et les serveurs Next.js et Worker démarrés selon les commandes ci-dessus.
 Voir `docs/project-profile-ui-validation.md` pour les preuves et limites.
+
+### Chapitres : API privée (incrément serveur)
+
+Appliquer `npm run db:migrate` (ajoute `0006_chapter_creation.sql`).
+`GET /api/v1/projects/{spaceId}/chapters` retourne un instantané autorisé du plan ordonné et `bookRevision`.
+`POST` sur cette route crée un chapitre vide : `{ mutationId, expectedRevision, title, objective, ideas, targetWords }`.
+`expectedRevision` vise le livre ; les brouillons incomplets restent admis (champs texte vides, idées `[]`, cible `null`).
+La création ajoute un rang et incrémente le livre atomiquement sans activité d’écriture. Les 2–3 idées et champs requis à validation du plan ne sont pas imposés à ce brouillon.
+`GET /api/v1/projects/{spaceId}/chapters/{chapterId}` lit le texte ; `POST` reçoit `{ mutationId, expectedRevision, content }`, avec révision du chapitre.
+L’identité vient de la session ; `chapterId` dans le corps est refusé. Même intention rejouée = reçu initial ; conflit de corps 409, révision 412, quota manuscrit partagé 422 sans troncature.
+Transport : 2 Mio UTF-8 ; texte : 500 000 caractères maximum ; aucune valeur n’est tronquée. Le client devra conserver/exporter les saisies rejetées.
+Plan : titre 300 caractères, objectif 20 000, jusqu’à 100 idées de 20 000 caractères, cible nullable de 0 à 10 000 000 (limites techniques de brouillon, pas limites commerciales).
+Aucun champ de plan ne consomme le quota manuscrit. Pas de modification/suppression/réordonnancement du plan ni de validation éditoriale exposés dans cet incrément.
+Interface et reprise navigateur des chapitres à poursuivre ; preuve serveur dans `docs/chapter-api-validation.md`.

@@ -1,6 +1,7 @@
 import { createAuth, type Env } from './auth';
 import { ProjectStore } from '../server/projects';
-import { ManuscriptError } from '../server/manuscript';
+import { ChapterStore } from '../server/chapters';
+import { ManuscriptStore, ManuscriptError } from '../server/manuscript';
 
 function json(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -37,6 +38,27 @@ export default {
         if (!session) return json({ error: 'UNAUTHORIZED' }, 401);
         return json({ userId: session.user.id, name: session.user.name,
           email: session.user.email, emailVerified: session.user.emailVerified });
+      }
+      const chapterRoute = path.match(/^\/api\/v1\/projects\/([a-f0-9-]{36})\/chapters(?:\/([a-f0-9-]{36}))?$/);
+      if (chapterRoute) {
+        const session = await auth.api.getSession({ headers: request.headers });
+        if (!session) return json({ error: 'UNAUTHORIZED' }, 401);
+        const [, spaceId, chapterId] = chapterRoute;
+        const chapters = new ChapterStore(env.DB);
+        const manuscript = new ManuscriptStore(env.DB);
+        if (request.method === 'GET') return json(chapterId
+          ? await manuscript.chapter(spaceId, session.user.id, chapterId)
+          : await chapters.list(spaceId, session.user.id));
+        if (request.method !== 'POST') return json({ error: 'METHOD_NOT_ALLOWED' }, 405);
+        const bytes = await request.text();
+        if (new TextEncoder().encode(bytes).length > 2097152) return json({ error: 'BODY_TOO_LARGE' }, 413);
+        let body: unknown;
+        try { body = JSON.parse(bytes); } catch { return json({ error: 'INVALID_COMMAND' }, 400); }
+        if (!chapterId) return json(await chapters.create(spaceId, session.user.id, body));
+        // Bind the command to the URL; injected identities and fields remain rejected by the schema.
+        if (!body || typeof body !== 'object' || Array.isArray(body) || 'chapterId' in body)
+          return json({ error: 'INVALID_COMMAND' }, 400);
+        return json(await manuscript.save(spaceId, session.user.id, { ...body, chapterId }));
       }
       if (path === '/api/v1/projects' || /^\/api\/v1\/projects\/[a-f0-9-]{36}(?:\/(?:title|profile))?$/.test(path)) {
         const session = await auth.api.getSession({ headers: request.headers });

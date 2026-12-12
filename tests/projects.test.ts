@@ -30,7 +30,7 @@ async function signup(email: string) {
 }
 beforeAll(async () => {
   await open();
-  for (const file of ['0001_manuscript.sql', '0002_auth.sql', '0003_projects.sql', '0004_project_titles.sql', '0005_project_profiles.sql']) {
+  for (const file of ['0001_manuscript.sql', '0002_auth.sql', '0003_projects.sql', '0004_project_titles.sql', '0005_project_profiles.sql', '0006_chapter_creation.sql']) {
     const statements = readFileSync('migrations/' + file, 'utf8').replace(/^\s*--.*$/gm, '')
       .match(/CREATE TRIGGER[\s\S]*?\nEND;|(?:PRAGMA|CREATE TABLE|CREATE INDEX|CREATE UNIQUE INDEX)[\s\S]*?;/gi)!;
     await env.DB.batch(statements.map(sql => env.DB.prepare(sql)));
@@ -189,4 +189,90 @@ it('rejects invalid profile commands and rolls back profile, revision and receip
       expect(await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE space_id=?`).bind(project.spaceId).first()).toEqual({ n: 0 });
   } finally { await env.DB.prepare('DROP TRIGGER fail_profile').run(); }
   expect((await request(route + '/profile', c, alice)).status).toBe(200);
+});
+
+const chapterCommand = (expectedRevision = 0) => ({ mutationId: crypto.randomUUID(), expectedRevision,
+  title: '', objective: '', ideas: [], targetWords: null });
+it('creates incomplete chapter plans once, isolates owners, and persists replay after restart', async () => {
+  const project = await (await request('/api/v1/projects', command(), alice)).json();
+  const route = '/api/v1/projects/' + project.spaceId + '/chapters';
+  const c = chapterCommand();
+  expect((await request(route, c)).status).toBe(401);
+  expect((await request(route, c, bob)).status).toBe(404);
+  expect((await request(route, undefined, bob)).status).toBe(404);
+  expect(await (await request(route, undefined, alice)).json()).toEqual({ bookRevision: 0, chapters: [] });
+  const results = await Promise.all([request(route, c, alice), request(route, c, alice)]);
+  expect(results.map(r => r.status)).toEqual([200, 200]);
+  const receipt = await results[0].json();
+  expect(await results[1].json()).toEqual(receipt);
+  expect((await request(route, { ...c, title: 'Changed' }, alice)).status).toBe(409);
+  expect((await request(route, chapterCommand(), alice)).status).toBe(412);
+  const rich = { ...chapterCommand(1), title: 'Chapitre fictif', objective: 'Objectif', ideas: ['A', 'B', 'C', 'D'], targetWords: 12000 };
+  expect((await request(route, rich, alice)).status).toBe(200);
+  const list = await (await request(route, undefined, alice)).json();
+  expect(list.bookRevision).toBe(2);
+  expect(list.chapters).toHaveLength(2);
+  expect(list.chapters[0]).toMatchObject({ chapterId: receipt.chapterId, position: 1, title: '', revision: 0, wordCount: 0 });
+  expect(list.chapters[1]).toMatchObject({ position: 2, ideas: rich.ideas, targetWords: 12000 });
+  expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM manuscript_events WHERE space_id=?').bind(project.spaceId).first()).toEqual({ n: 0 });
+  await platform.dispose(); await open();
+  expect(await (await request(route, c, alice)).json()).toEqual(receipt);
+  expect(await (await request(route, undefined, alice)).json()).toEqual(list);
+  await env.DB.prepare('UPDATE spaces SET owner_id=? WHERE id=?').bind('revoked', project.spaceId).run();
+  expect((await request(route, c, alice)).status).toBe(404);
+}, 30_000);
+it('rolls back chapter creation entirely and serializes concurrent plan additions', async () => {
+  const project = await (await request('/api/v1/projects', command(), alice)).json();
+  const route = '/api/v1/projects/' + project.spaceId + '/chapters';
+  const c = chapterCommand();
+  await env.DB.prepare("CREATE TRIGGER fail_plan BEFORE INSERT ON chapter_plans BEGIN SELECT RAISE(ABORT,'test failure'); END").run();
+  try {
+    expect((await request(route, c, alice)).status).toBe(500);
+    expect(await (await request(route, undefined, alice)).json()).toEqual({ bookRevision: 0, chapters: [] });
+    expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM chapter_creations WHERE space_id=?').bind(project.spaceId).first()).toEqual({ n: 0 });
+  } finally { await env.DB.prepare('DROP TRIGGER fail_plan').run(); }
+  const race = await Promise.all([request(route, c, alice), request(route, chapterCommand(), alice)]);
+  expect(race.map(r => r.status).sort()).toEqual([200, 412]);
+});
+it('exposes private chapter text with durable replay, optimistic concurrency and shared quota', async () => {
+  const project = await (await request('/api/v1/projects', command(), alice)).json();
+  const base = '/api/v1/projects/' + project.spaceId + '/chapters';
+  const chapter = await (await request(base, chapterCommand(), alice)).json();
+  const other = await (await request(base, chapterCommand(1), alice)).json();
+  const route = base + '/' + chapter.chapterId;
+  const c = { mutationId: crypto.randomUUID(), expectedRevision: 0, content: 'mot '.repeat(1999) };
+  expect((await request(route, c)).status).toBe(401);
+  expect((await request(route, c, bob)).status).toBe(404);
+  expect((await request(route, undefined, bob)).status).toBe(404);
+  expect((await request(route, c, alice, { Origin: 'https://foreign.test' })).status).toBe(403);
+  expect((await request(route, { ...c, actorId: 'bob' }, alice)).status).toBe(400);
+  expect((await request(route, { ...c, chapterId: other.chapterId }, alice)).status).toBe(400);
+  const receipt = await (await request(route, c, alice)).json();
+  expect(receipt).toMatchObject({ revision: 1, bookRevision: 3, wordCount: 1999 });
+  expect((await request(base + '/' + other.chapterId, { ...c, mutationId: crypto.randomUUID(), content: 'deux mots' }, alice)).status).toBe(422);
+  expect((await request(route, { ...c, content: 'autre' }, alice)).status).toBe(409);
+  expect((await request(route, { ...c, mutationId: crypto.randomUUID() }, alice)).status).toBe(412);
+  const read = await request(route, undefined, alice);
+  expect(read.headers.get('cache-control')).toBe('no-store');
+  expect(await read.json()).toMatchObject({ content: c.content, revision: 1 });
+  await platform.dispose(); await open();
+  expect(await (await request(route, c, alice)).json()).toEqual(receipt);
+  expect(await (await request(route, undefined, alice)).json()).toMatchObject({ content: c.content });
+  await env.DB.prepare('UPDATE spaces SET owner_id=? WHERE id=?').bind('revoked', project.spaceId).run();
+  expect((await request(route, c, alice)).status).toBe(404);
+}, 30_000);
+it('rejects invalid chapter plans and malformed or oversized text without writes', async () => {
+  const project = await (await request('/api/v1/projects', command(), alice)).json();
+  const base = '/api/v1/projects/' + project.spaceId + '/chapters';
+  for (const extra of [{ targetWords: -1 }, { title: 'x'.repeat(301) }, { ownerId: 'bob' }])
+    expect((await request(base, { ...chapterCommand(), ...extra }, alice)).status).toBe(400);
+  const chapter = await (await request(base, chapterCommand(), alice)).json();
+  const route = base + '/' + chapter.chapterId;
+  for (const content of ['x'.repeat(500001), null])
+    expect((await request(route, { mutationId: crypto.randomUUID(), expectedRevision: 0, content }, alice)).status).toBe(400);
+  expect((await request(route, { padding: 'x'.repeat(2097152) }, alice)).status).toBe(413);
+  const malformed = new Request(origin + route, { method: 'POST', headers: {
+    Origin: origin, Cookie: alice, 'x-atelier-service-token': env.SERVICE_TOKEN }, body: '{' });
+  expect((await worker.fetch(malformed, env)).status).toBe(400);
+  expect(await (await request(route, undefined, alice)).json()).toMatchObject({ content: '', revision: 0 });
 });

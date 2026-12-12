@@ -69,3 +69,20 @@ it('forwards large profile drafts while retaining origin, method and transport l
   expect((await relay(new Request(config.publicOrigin + path), config, send)).status).toBe(405);
   expect(send).toHaveBeenCalledTimes(1);
 });
+it('relays chapter reads and saves with strict path, origin and transport boundaries', async () => {
+  const base = '/api/v1/projects/12345678-1234-1234-1234-123456789abc/chapters';
+  const detail = base + '/abcdefab-1234-1234-1234-123456789abc';
+  const send = vi.fn(async () => Response.json({}));
+  for (const path of [base, detail]) {
+    expect((await relay(new Request(config.publicOrigin + path), config, send)).status).toBe(200);
+    expect((await relay(req(path), config, send)).status).toBe(200);
+    expect((await relay(req(path, null), config, send)).status).toBe(403);
+    expect((await relay(new Request(config.publicOrigin + path, { method: 'DELETE' }), config, send)).status).toBe(405);
+  }
+  const post = (body: string) => new Request(config.publicOrigin + detail, {
+    method: 'POST', headers: { origin: config.publicOrigin }, body });
+  expect((await relay(post('é'.repeat(500000)), config, send)).status).toBe(200);
+  expect((await relay(post('x'.repeat(2097153)), config, send)).status).toBe(413);
+  expect((await relay(req(detail + '/unexpected'), config, send)).status).toBe(404);
+  expect(send).toHaveBeenCalledTimes(5);
+});

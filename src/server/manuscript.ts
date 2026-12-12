@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 // Adapter boundary: actorId MUST come from a verified server session, never JSON.
-// This module is deliberately not exposed by an HTTP route until Better Auth is wired.
+// Private HTTP routes supply identity through Better Auth and bind chapter IDs to their URL.
 export interface Statement {
   bind(...values: (string | number | null)[]): Statement;
   first<T>(): Promise<T | null>;

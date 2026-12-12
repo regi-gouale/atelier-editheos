@@ -8,9 +8,10 @@ const error = (code: string, status: number) => Response.json({ error: code }, {
 });
 export async function relay(request: Request, config: RelayConfig, send: typeof fetch = fetch) {
   const path = new URL(request.url).pathname;
-  const method = routes.get(path) ?? (/^\/api\/v1\/projects\/[a-f0-9-]{36}\/(?:title|profile)$/.test(path) ? 'POST' : undefined) ?? (/^\/api\/v1\/projects\/[a-f0-9-]{36}$/.test(path) ? 'GET' : undefined);
+  const chapterRoute = /^\/api\/v1\/projects\/[a-f0-9-]{36}\/chapters(?:\/[a-f0-9-]{36})?$/.test(path);
+  const method = chapterRoute ? 'POST' : routes.get(path) ?? (/^\/api\/v1\/projects\/[a-f0-9-]{36}\/(?:title|profile)$/.test(path) ? 'POST' : undefined) ?? (/^\/api\/v1\/projects\/[a-f0-9-]{36}$/.test(path) ? 'GET' : undefined);
   if (!method) return error('NOT_FOUND', 404);
-  if (method !== request.method && !(path === '/api/v1/projects' && request.method === 'GET')) return error('METHOD_NOT_ALLOWED', 405);
+  if (method !== request.method && !((path === '/api/v1/projects' || chapterRoute) && request.method === 'GET')) return error('METHOD_NOT_ALLOWED', 405);
   let upstream: URL;
   try {
     upstream = new URL(config.workerUrl);
@@ -31,7 +32,7 @@ export async function relay(request: Request, config: RelayConfig, send: typeof 
   }
   try {
     const body = request.method === 'POST' ? await request.text() : undefined;
-    if (body && new TextEncoder().encode(body).length > (path.endsWith('/profile') ? 524288 : 16384)) return error('BODY_TOO_LARGE', 413);
+    if (body && new TextEncoder().encode(body).length > (chapterRoute ? 2097152 : path.endsWith('/profile') ? 524288 : 16384)) return error('BODY_TOO_LARGE', 413);
     const response = await send(new URL(path, upstream), {
       method: request.method, headers, body, redirect: 'manual', cache: 'no-store',
       signal: AbortSignal.timeout(10000),
