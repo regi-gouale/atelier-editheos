@@ -19,7 +19,7 @@ export default function Projects({ userId }: { userId: string }) {
   const [title, setTitle] = useState('');
   const [timeZone, setTimeZone] = useState('Europe/Paris');
   useEffect(()=>{setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone||'Europe/Paris');const restore=()=>{const q=new URLSearchParams(location.search);setSelected(q.get('project'));setPane(['chapters','profile','progress','dossier'].includes(q.get('pane')??'')?q.get('pane')!:'chapters');};restore();window.addEventListener('popstate',restore);return()=>window.removeEventListener('popstate',restore);},[]);
-  function navigate(project:string|null,tab=pane){setSelected(project);setPane(tab);const url=new URL(location.href);if(project)url.searchParams.set('project',project);else url.searchParams.delete('project');url.searchParams.set('pane',tab);history.pushState(null,'',url);}
+  function navigate(project:string|null,tab=pane){setSelected(project);setPane(tab);setMessage('');const url=new URL(location.href);if(project)url.searchParams.set('project',project);else url.searchParams.delete('project');url.searchParams.set('pane',tab);history.pushState(null,'',url);}
   const [pending, setPending] = useState<Command | null>(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -78,11 +78,11 @@ export default function Projects({ userId }: { userId: string }) {
     <Button hidden={!!selected} variant="ghost" size="sm" disabled={busy} onClick={() => refresh().then(() => setMessage('Liste actualisée.')).catch(error => setMessage(error.message))}>Actualiser la liste</Button>
     {projects.map(project => <div key={project.spaceId} hidden={selected!==project.spaceId} className="project-workspace account">
       <div className="section-heading"><div><Button variant="ghost" onClick={()=>navigate(null)}>← Mes projets</Button><h2>{project.title || 'Livre sans titre'}</h2></div></div>
-      <Tabs value={pane} onValueChange={tab=>navigate(selected,tab)}><TabsList className="project-tabs"><TabsTrigger value="chapters">Écrire</TabsTrigger><TabsTrigger value="profile">Mon livre</TabsTrigger><TabsTrigger value="progress">Planning et progression</TabsTrigger><TabsTrigger value="dossier">Accompagnement</TabsTrigger></TabsList>
+      <Tabs value={pane} onValueChange={tab=>navigate(selected,tab)}><TabsList className="project-tabs"><TabsTrigger value="chapters">Écrire</TabsTrigger><TabsTrigger value="profile">Fiche du livre</TabsTrigger><TabsTrigger value="progress">Planning et progression</TabsTrigger><TabsTrigger value="dossier">Accompagnement</TabsTrigger></TabsList>
       <TabsContent value="chapters" forceMount className="data-[state=inactive]:hidden"><Chapters userId={userId} spaceId={project.spaceId}/></TabsContent>
-      <TabsContent value="profile" forceMount className="data-[state=inactive]:hidden"><p className="pane-help">Précisez le sujet, le lecteur et l’objectif de votre livre.</p><div id={"mon-livre-"+project.spaceId}><ProjectTitle userId={userId} spaceId={project.spaceId} onSaved={refresh}/><ProjectProfileForm userId={userId} spaceId={project.spaceId}/></div></TabsContent>
-      <TabsContent value="progress" forceMount className="data-[state=inactive]:hidden"><p className="pane-help">Choisissez vos jours d’écriture et suivez votre avancée.</p><ProjectProgress userId={userId} spaceId={project.spaceId}/></TabsContent>
-      <TabsContent value="dossier" forceMount className="data-[state=inactive]:hidden"><p className="pane-help">Préparez votre candidature et votre plan pour l’accompagnement éditorial.</p><ProjectDossier userId={userId} spaceId={project.spaceId}/></TabsContent>
+      <TabsContent value="profile" forceMount className="data-[state=inactive]:hidden"><p className="pane-help">Précisez le sujet, le lecteur et l’objectif de votre livre.</p><div id={"mon-livre-"+project.spaceId}><ProjectTitle userId={userId} spaceId={project.spaceId} onSaved={refresh}/><ProjectProfileForm userId={userId} spaceId={project.spaceId} active={selected===project.spaceId&&pane==='profile'}/></div></TabsContent>
+      <TabsContent value="progress" forceMount className="data-[state=inactive]:hidden"><p className="pane-help">Choisissez vos jours d’écriture et suivez votre avancée.</p><ProjectProgress userId={userId} spaceId={project.spaceId} active={selected===project.spaceId&&pane==='progress'}/></TabsContent>
+      <TabsContent value="dossier" forceMount className="data-[state=inactive]:hidden"><p className="pane-help">Préparez votre candidature et votre plan pour l’accompagnement éditorial.</p><ProjectDossier userId={userId} spaceId={project.spaceId} active={selected===project.spaceId&&pane==='dossier'}/></TabsContent>
       </Tabs>
     </div>)}
     {(showCreate || !!pending) && <div className="create-project account">

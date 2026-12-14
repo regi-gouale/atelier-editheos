@@ -26,7 +26,7 @@ const fields = [
 ] as const;
 const genres = ['Récit de vie','Roman','Essai','Témoignage','Guide pratique','Poésie','Autre, à préciser'];
 const words = (value: string) => value.match(/\S+/gu)?.length ?? 0;
-export default function ProjectProfileForm({ userId, spaceId }: { userId: string; spaceId: string }) {
+export default function ProjectProfileForm({ userId, spaceId, active=false }: { userId: string; spaceId: string; active?: boolean }) {
   const key = `atelier.project-profile.${userId}.${spaceId}`;
   const url = `/api/v1/projects/${spaceId}`;
   const [open, setOpen] = useState(false);
@@ -44,6 +44,7 @@ export default function ProjectProfileForm({ userId, spaceId }: { userId: string
       }
     } catch { setMessage('Copie de reprise illisible ou stockage indisponible.'); setOpen(true); }
   }, [key]);
+  useEffect(() => { if(active){try{if(!sessionStorage.getItem(key))void load();}catch{setMessage('Copie locale indisponible.');}} }, [active,key]);
   function remember(next: Recovery) {
     sessionStorage.setItem(key, JSON.stringify(next));
     setDraft(next);
@@ -76,6 +77,7 @@ export default function ProjectProfileForm({ userId, spaceId }: { userId: string
     event.preventDefault();
     if (lock.current || draft.revision === null) return;
     const parsed = profileSchema.safeParse(draft.profile);
+    if (draft.profile.targetWords !== null && draft.profile.targetWords <= 0) { setMessage('Choisissez un objectif entier positif, ou laissez le champ vide.'); return; }
     if (!parsed.success) { setMessage('Valeur invalide ou limite technique dépassée. Votre saisie est conservée ; exportez-la si nécessaire.'); return; }
     lock.current = true; setBusy(true); setCurrent(null);
     const next = { ...draft, mutationId: draft.mutationId ?? crypto.randomUUID() };
@@ -111,22 +113,25 @@ export default function ProjectProfileForm({ userId, spaceId }: { userId: string
     link.download = 'mon-livre-brouillon.json'; link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
-  if (!open) return <Button variant="outline" type="button" onClick={() => load()}>Mon livre</Button>;
-  return <form className="project-profile" onSubmit={save} aria-label="Mon livre">
-    <h3>Mon livre</h3>
-    <p>Brouillon : aucun champ obligatoire. La copie de cet onglet ne remplace pas l’enregistrement serveur. Exportez-la avant de fermer l’onglet.</p>
-    <p>Le sujet et le lecteur cible ne consomment pas le quota du manuscrit. Ces réponses alimentent la candidature ; une soumission conserve son propre instantané.</p>
-    <fieldset disabled={busy || !!draft.mutationId}>
-      <legend>Votre projet</legend>
-      {fields.map(([name, label]) => <label key={name}>{label}
+  const renderField = ([name,label]: typeof fields[number]) => <label key={name}>{label}
         {name === 'genreCode' ? <Choice label={label} value={draft.profile.genreCode} onChange={value=>edit(name,value)} options={genres} disabled={busy||!!draft.mutationId}/> : <textarea aria-label={label} aria-describedby={name === 'subject' || name === 'targetReader' ? `${spaceId}-${name}-count` : undefined} rows={name === 'subject' || name === 'targetReader' ? 5 : 2} value={draft.profile[name]} onChange={event => edit(name, event.target.value)} />}
         {(name === 'subject' || name === 'targetReader') && <span id={`${spaceId}-${name}-count`}>{words(draft.profile[name])} / {name === 'subject' ? 2000 : 1000} mots — repère de candidature ; dépassement conservé dans le brouillon.</span>}
-      </label>)}
-      <p>Liste de genres proposée, non taxonomie ratifiée. « Autre, à préciser » demande une précision avant soumission. Ancien genre conservé : {draft.profile.legacyGenre || 'aucun'}.</p>
-      <label>Objectif personnel en mots<input type="number" min="0" step="1" max={Number.MAX_SAFE_INTEGER} value={draft.profile.targetWords ?? ''} onChange={event => edit('targetWords', event.target.value === '' ? null : Number(event.target.value))} /></label>
-      <p>Vide ou zéro : objectif non défini. Cet objectif ne change pas le quota.</p>
+      </label>;
+  if (!open) return <Button variant="outline" type="button" onClick={() => load()}>Mon livre</Button>;
+  return <form className="project-profile" onSubmit={save} aria-label="Mon livre">
+    <h3>Fiche du livre</h3>
+    <p>Décrivez votre livre à votre rythme. Enregistrez pour retrouver votre fiche en ligne.</p>
+    <fieldset disabled={busy || !!draft.mutationId}>
+      <legend>Votre projet</legend>
+      {fields.filter(([name])=>name==='subject'||name==='targetReader').map(renderField)}
+      <label>Objectif personnel en mots<input type="number" min="1" step="1" max={Number.MAX_SAFE_INTEGER} value={draft.profile.targetWords ?? ''} onChange={event => edit('targetWords', event.target.value === '' ? null : Number(event.target.value))} /></label>
+      <p>Facultatif. Cet objectif ne change pas la limite découverte de 2 000 mots.</p>
+      <details><summary>Compléter les autres informations</summary>
+      {fields.filter(([name])=>name!=='subject'&&name!=='targetReader').map(renderField)}
+      <p>Choisissez le genre qui se rapproche de votre livre. Ancien genre conservé : {draft.profile.legacyGenre || 'aucun'}.</p>
       <label>Pages souhaitées<input type="number" min="0" step="1" max={Number.MAX_SAFE_INTEGER} value={draft.profile.desiredPages ?? ''} onChange={event => edit('desiredPages', event.target.value === '' ? null : Number(event.target.value))} /></label>
       <DatePicker label="Date cible" value={draft.profile.targetDate} onChange={value=>edit('targetDate',value)} disabled={busy||!!draft.mutationId}/>
+      </details>
     </fieldset>
     <p role="status">{message}</p>
     <Button variant="outline" type="submit" disabled={busy || draft.revision === null}>{draft.mutationId ? 'Reprendre le profil' : 'Enregistrer mon livre'}</Button>

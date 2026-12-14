@@ -10,12 +10,14 @@ export class ProgressStore {
  constructor(private db:ManuscriptDatabase){}
  async raw(spaceId:string,actorId:string){
   const row=await this.db.prepare(`SELECT b.revision AS bookRevision,s.time_zone AS timeZone,p.profile,
+   (SELECT MIN(e.committed_at) FROM manuscript_events e JOIN chapter_revisions cr ON cr.space_id=e.space_id AND cr.actor_id=e.actor_id AND cr.mutation_id=e.mutation_id WHERE e.space_id=s.id AND e.actor_id=s.owner_id AND e.qualifies_activity=1 AND e.after_words>0 AND cr.origin='writing') AS firstTextAt,
+   (SELECT MIN(json_extract(h.value,'$.at')) FROM editorial_mutations em,json_each(em.document,'$.history') h WHERE em.space_id=s.id AND em.actor_id=s.owner_id AND em.required_role='author' AND json_extract(h.value,'$.actor')=s.owner_id AND json_extract(h.value,'$.action')='transition' AND json_extract(h.value,'$.from')='En cours' AND json_extract(h.value,'$.to')='Écrit' AND EXISTS(SELECT 1 FROM chapter_revisions cr WHERE cr.space_id=s.id AND cr.chapter_id=em.chapter_id AND cr.revision=json_extract(h.value,'$.revision') AND cr.word_count>0)) AS firstChapterAt,
    (SELECT json_group_array(json_object('id',c.id,'title',COALESCE(cp.title,''),'words',c.word_count,'target',cp.target_words,'state',COALESCE(json_extract(r.document,'$.state'),'À écrire'))) FROM chapters c LEFT JOIN chapter_plans cp ON cp.space_id=c.space_id AND cp.chapter_id=c.id LEFT JOIN chapter_reviews r ON r.space_id=c.space_id AND r.chapter_id=c.id WHERE c.space_id=s.id) AS chapters,
    (SELECT json_group_array(json_object('before',before_words,'after',after_words,'qualifies',qualifies_activity,'at',committed_at,'timeZone',time_zone)) FROM manuscript_events WHERE space_id=s.id) AS events,
    (SELECT json_group_array(json_object('effectiveDate',effective_date,'settings',json(settings))) FROM (SELECT * FROM writing_calendars WHERE space_id=s.id ORDER BY expected_revision)) AS calendars
    FROM spaces s JOIN books b ON b.space_id=s.id LEFT JOIN project_profiles p ON p.space_id=s.id
    WHERE s.id=? AND (s.owner_id=? OR EXISTS(SELECT 1 FROM editorial_assignments a WHERE a.space_id=s.id AND a.editor_id=? AND a.can_decide=1))`)
-   .bind(spaceId,actorId,actorId).first<{bookRevision:number;timeZone:string;profile:string|null;chapters:string;events:string;calendars:string}>();
+   .bind(spaceId,actorId,actorId).first<{bookRevision:number;timeZone:string;firstTextAt:string|null;firstChapterAt:string|null;profile:string|null;chapters:string;events:string;calendars:string}>();
   if(!row)throw new ManuscriptError('NOT_FOUND',404);
   return {...row,profile:JSON.parse(row.profile??'{}'),chapters:JSON.parse(row.chapters) as {id:string;title:string;words:number;target:number|null;state:string}[],events:JSON.parse(row.events) as Event[],calendars:JSON.parse(row.calendars) as Calendar[]};
  }
@@ -35,7 +37,7 @@ export class ProgressStore {
   if(baseline){const all=dates(baseline.startDate,baseline.endDate).filter(v=>baseline.weekdays.includes(new Date(v).getUTCDay()));const elapsed=all.filter(v=>v<today).length;baselineExpected=all.length?baseline.baselineWords+Math.ceil(Math.max(0,baseline.targetWords-baseline.baselineWords)*elapsed/all.length):null;}
   const lastWritten=activity.map(e=>e.date).sort().at(-1)??null;
   const weekStart=new Date(today);weekStart.setUTCDate(weekStart.getUTCDate()-((weekStart.getUTCDay()+6)%7));const monday=weekStart.toISOString().slice(0,10);
-  return {bookRevision:d.bookRevision,timeZone:d.timeZone,today,words,targetWords:target,percent:target>0?100*words/target:null,
+  return {milestones:{firstTextAt:d.firstTextAt,firstChapterAt:d.firstChapterAt},bookRevision:d.bookRevision,timeZone:d.timeZone,today,words,targetWords:target,percent:target>0?100*words/target:null,
    writtenDays:new Set(activity.map(e=>e.date)).size,weekWrittenDays:new Set(activity.filter(e=>e.date>=monday&&e.date<=today).map(e=>e.date)).size,
    writtenToday,lastWritten,daysWithoutWriting:lastWritten?Math.round((Date.parse(today)-Date.parse(lastWritten))/86400000):null,
    remainingScheduledDays:remaining,remainingGoal,dayGoal,plannedToday,baselineExpected,baselineDifference:baselineExpected===null?null:words-baselineExpected,
