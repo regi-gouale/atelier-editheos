@@ -17,7 +17,7 @@ export default function ChapterReview({userId,spaceId,chapterId,onUpdated,active
  const retainSelection=(el:HTMLTextAreaElement)=>{if(el.selectionEnd>el.selectionStart)setSelection({start:Array.from(el.value.slice(0,el.selectionStart)).length,end:Array.from(el.value.slice(0,el.selectionEnd)).length,quote:el.value.slice(el.selectionStart,el.selectionEnd)});};
  useEffect(()=>{try{const p=sessionStorage.getItem(key);if(p)setPending(JSON.parse(p));}catch{setMessage('Copie de reprise illisible.');}},[key]);
  async function load(){if(lock.current)return;lock.current=true;setBusy(true);try{const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw new Error();setSnapshot(await r.json());setSelection(null);setMessage('Revue chargée.');}catch{setMessage('Revue indisponible. Vérifiez votre session et votre affectation.');}finally{lock.current=false;setBusy(false);}}
- useEffect(()=>{if(active&&!snapshot)void load();},[active]);
+ useEffect(()=>{if(active)void load();},[active]);
  async function send(action:Command){if(lock.current||(!snapshot&&!pending))return;
   if(!pending&&action.action==='transition'&&action.to==='À analyser par l’éditeur'){
    const editor=document.querySelector<HTMLTextAreaElement>(`textarea[data-editor-chapter="${chapterId}"]`);

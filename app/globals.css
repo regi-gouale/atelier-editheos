@@ -115,3 +115,23 @@ input,textarea { caret-color:#315a40; }
 .project-workspace .section-heading>div { display:flex; flex-wrap:wrap; align-items:center; gap:8px 20px; }
 .project-workspace .section-heading h2 { margin:0; }
 .project-workspace [role=tabpanel]>section { padding-top:0; }
+
+/* IGG-85: readable manuscript, quiet progress and well-separated controls. */
+:root { --background:#f7f5ef; --foreground:#203d36; --primary:#315c46; }
+.account { color:#203d36; }
+.account input:not([type=checkbox]),.account textarea { border-color:#829286; color:#203d36; }
+.account :focus-visible { outline:3px solid #315c46; outline-offset:3px; }
+.account [role=alert] { color:#963a32; background:#fff2ef; padding:8px; border-radius:8px; }
+.account [role=status],.pane-help { color:#52665d; }
+.account textarea[data-editor-chapter] { font:23px/1.6 Georgia,serif; background:#fff; }
+.account .save-bar { padding:12px 16px; background:#eaf0e8; border-radius:12px; margin:12px 0; }
+.account .save-bar p { margin:4px 0; }
+.account .save-bar .action-row { margin:8px 0 0; }
+.account .milestones { padding:16px; border:1px solid #829286; border-radius:12px; background:#fff; margin:16px 0; }
+.account button { margin-block:4px; }
+@media(max-width:600px) {
+ .account textarea[data-editor-chapter] { font:19px/31px Georgia,serif; }
+ .account .save-bar { padding:12px; }
+ .account fieldset { margin:16px 0; }
+}
+@media(prefers-reduced-motion:reduce) { .project-card { transition:none; } }

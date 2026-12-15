@@ -605,3 +605,34 @@ it('QA-01 revalidates an identical saved revision; QA-02 attributes events and p
  expect((await state()).document.history.at(-1)).toMatchObject({action:'title_changed',actor:null,revision:2});
  await platform.dispose();await open();expect((await state()).document.history).toContainEqual(legacy);
 },30000);
+
+it('projects durable first milestones once across retries, reopening and database restart',async()=>{
+ const {spaceId}=await (await request('/api/v1/projects',command(),alice)).json();const root=`/api/v1/projects/${spaceId}`;
+ const {chapterId}=await (await request(root+'/chapters',{mutationId:crypto.randomUUID(),expectedRevision:0,title:'Étapes',objective:'',ideas:[],targetWords:null},alice)).json();
+ const chapter=root+'/chapters/'+chapterId;
+ const progress=async()=>await (await request(root+'/progress',undefined,alice)).json();
+ expect((await progress()).milestones).toEqual({firstTextAt:null,firstChapterAt:null});
+ const reviewUrl=chapter+'/review';
+ let empty=await (await request(reviewUrl,undefined,alice)).json();
+ await request(reviewUrl,{mutationId:crypto.randomUUID(),expectedRevision:empty.revision,expectedVersion:empty.version,action:'transition',to:'En cours',reason:''},alice);
+ empty=await (await request(reviewUrl,undefined,alice)).json();
+ expect((await request(reviewUrl,{mutationId:crypto.randomUUID(),expectedRevision:empty.revision,expectedVersion:empty.version,action:'transition',to:'Écrit',reason:''},alice)).status).toBe(422);
+ const owner=(await (await request('/api/v1/me',undefined,alice)).json()).userId;
+ // Exercise the existing durable import/restore origins; the public author API only accepts writing.
+ for(const [revision,origin] of ['import','restore'].entries()){
+  await env.DB.prepare('INSERT INTO manuscript_mutations(space_id,actor_id,mutation_id,chapter_id,fingerprint,expected_revision,content,word_count,count_version,origin) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(spaceId,owner,crypto.randomUUID(),chapterId,origin,revision,'Texte importé',2,'whitespace-v1',origin).run();
+  expect((await progress()).milestones).toEqual({firstTextAt:null,firstChapterAt:null});
+ }
+ const text={mutationId:crypto.randomUUID(),expectedRevision:2,content:'Texte confirmé'};
+ const receipt=await (await request(chapter,text,alice)).json();
+ const first=(await progress()).milestones;expect(first).toEqual({firstTextAt:receipt.committedAt,firstChapterAt:null});
+ await request(chapter,text,alice);expect((await progress()).milestones).toEqual(first);
+ const transition=async(to:string)=>{const s=await (await request(chapter+'/review',undefined,alice)).json();const c={mutationId:crypto.randomUUID(),expectedRevision:s.revision,expectedVersion:s.version,action:'transition',to,reason:'Essai'};const r=await request(chapter+'/review',c,alice);expect(r.status).toBe(200);return c;};
+ const written=await transition('Écrit');const achieved=(await progress()).milestones;expect(achieved.firstChapterAt).toEqual(expect.any(String));
+ await request(chapter+'/review',written,alice);await transition('En cours');await transition('Écrit');
+ expect((await progress()).milestones).toEqual(achieved);
+ await request(chapter,{mutationId:crypto.randomUUID(),expectedRevision:3,content:''},alice);
+ expect((await progress()).milestones).toEqual(achieved);
+ await platform.dispose();await open();expect((await progress()).milestones).toEqual(achieved);
+ expect((await request(root+'/progress',undefined,bob)).status).toBe(404);
+},30000);
