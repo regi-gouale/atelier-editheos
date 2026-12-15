@@ -35,22 +35,25 @@ export default function ProjectProfileForm({ userId, spaceId, active=false }: { 
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const lock = useRef(false);
+  const edited = useRef(false);
   useEffect(() => {
     try {
       const saved = sessionStorage.getItem(key);
       if (saved) {
-        setDraft(recoverySchema.parse(JSON.parse(saved))); setOpen(true);
+        setDraft(recoverySchema.parse(JSON.parse(saved))); edited.current = true; setOpen(true);
         setMessage('Saisie récupérée dans cet onglet. Vérifiez ou reprenez votre enregistrement.');
       }
     } catch { setMessage('Copie de reprise illisible ou stockage indisponible.'); setOpen(true); }
   }, [key]);
-  useEffect(() => { if(active){try{if(!sessionStorage.getItem(key))void load();}catch{setMessage('Copie locale indisponible.');}} }, [active,key]);
+  useEffect(() => { if(active&&!edited.current){try{if(!sessionStorage.getItem(key))void load();}catch{setMessage('Copie locale indisponible.');}} }, [active,key]);
   function remember(next: Recovery) {
     sessionStorage.setItem(key, JSON.stringify(next));
+    edited.current = true;
     setDraft(next);
   }
   function edit(name: keyof ProjectProfile, value: string | number | null) {
     const next = { ...draft, profile: { ...draft.profile, [name]: value } };
+    edited.current = true;
     setDraft(next);
     try { remember(next); setMessage('Modifications dans cet onglet, non enregistrées sur le serveur.'); }
     catch { setMessage('Copie locale indisponible. Exportez votre saisie avant de quitter.'); }
@@ -66,7 +69,7 @@ export default function ProjectProfileForm({ userId, spaceId, active=false }: { 
       if (compare) {
         setCurrent({ profile, bookRevision: project.bookRevision });
         setMessage('Comparez la version serveur à votre saisie avant de choisir.');
-      } else {
+      } else if (!edited.current) {
         setDraft({ profile, revision: project.bookRevision, mutationId: null });
         setMessage('Profil chargé. Tous les champs peuvent rester vides dans ce brouillon.');
       }
@@ -95,6 +98,7 @@ export default function ProjectProfileForm({ userId, spaceId, active=false }: { 
       // A replay receipt may be older than the current project: keep its revision for concurrency checks.
       const receipt = await response.json();
       sessionStorage.removeItem(key);
+      edited.current = false;
       setDraft({ profile: next.profile, revision: receipt.bookRevision, mutationId: null });
       setMessage('Profil enregistré sur le serveur.');
     } catch { setMessage('Enregistrement non confirmé. Reprenez la même demande ; votre saisie est conservée.'); }

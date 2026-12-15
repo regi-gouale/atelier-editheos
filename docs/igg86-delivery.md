@@ -52,3 +52,14 @@ Publier le Worker existant `atelier-editheos-test` puis le frontend du projet Ve
 Avant publication : validation préalable de Regi selon les consignes actuelles de Salomon. Ensuite vérifier alias, commit/source publiée, API et parcours auteur réels sur l’URL existante ; ne pas assimiler READY à une recette fonctionnelle.
 
 Retour arrière : restaurer le déploiement Vercel précédent ci-dessus et la version Worker capturée avant publication ; aucune migration à inverser ni donnée à supprimer. Les journaux, textes, dossiers et historiques restent compatibles.
+
+## Revue du 15 décembre — brouillon mémoire et erreurs de dates
+
+Base de cette correction : `f421e69e07e79c1a71a1a4913b380788ca024cf5`, tête de la PR nº 1 récupérée avant édition. Les modifications préexistantes sur l’objectif zéro et la requête des historiques sont conservées.
+
+- Signalement `r4924812496` reproduit : après échec de `sessionStorage.setItem`, retour à la Fiche remplaçait la saisie par le profil serveur. Un indicateur mémoire protège désormais le chargement automatique et sa réponse ; récupération et modifications le positionnent, enregistrement confirmé le remet à zéro. La comparaison serveur reste possible sans remplacer la saisie.
+- Signalement `r4924812577` reproduit : début vide annoncé valide, erreur portée par la fin. Les deux dates ont désormais leurs propres erreurs transmises au `DatePicker`, avec description accessible et invalidité associées au bon champ. Les demandes invalides ne partent pas au serveur ; la correction permet ensuite l’enregistrement.
+- Avant correction : onze scénarios existants passent, trois régressions échouent sur la perte du brouillon ou `aria-invalid=false` pour le début absent. Après correction : quatorze scénarios passent (`node scripts/test-usage-browser.mjs`), dont stockage saturé, comparaison sans perte, début seul absent et deux dates absentes avec nouvelle tentative valide.
+- Vérification fraîche : `npm test` (7 fichiers, 69 tests), `npm run typecheck`, `PATH=/tmp/go/bin:$PATH npm run build` (Go 1.27.5) et `git diff --check` passent.
+
+Limites : navigateur Chromium local, API simulée ; aucun test physique, utilisateur ou lecteur d’écran. Un brouillon uniquement mémoire ne survit toujours pas à la fermeture ou au rechargement complet de la page : le message existant invite à exporter la saisie. Aucune fusion ni publication. Production toujours soumise à la validation préalable de Regi. Retour arrière : rétablir les deux composants et le script de test depuis la base `f421e69`.

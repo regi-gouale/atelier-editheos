@@ -4,7 +4,7 @@ import {mkdir} from 'node:fs/promises';
 const base=process.env.TEST_BASE_URL||'http://127.0.0.1:3010';
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 const failures=[];
-try { for(const scenario of ['creation','progress','dossier','planning','profile','review','creation-conflict','progress-unavailable','planning-refusal','review-refresh','create-from-review']) {
+try { for(const scenario of ['creation','progress','dossier','planning','profile','review','creation-conflict','progress-unavailable','planning-refusal','review-refresh','create-from-review','profile-storage-failure','planning-start-error','planning-both-errors']) {
  const context=await browser.newContext({viewport:{width:390,height:844}});
  let bookRevision=1,content='ancien texte',revision=1,words=2,creates=0,planningPosts=0,profilePosts=0,failProgress=false,rejectPlanning=true;
  const chapters=[{chapterId:'one',title:'Premier',objective:'',ideas:[],targetWords:100}];
@@ -46,7 +46,45 @@ try { for(const scenario of ['creation','progress','dossier','planning','profile
    await page.getByRole('tab',{name:'Accompagnement',exact:true}).click();await expect(page.getByText('Sujet : Sujet confirmé',{exact:true})).toBeVisible();await expect(page.getByText('Lecteur cible : Lecteur confirmé',{exact:true})).toBeVisible();
   }
   if(scenario==='planning'){
-   await page.getByRole('tab',{name:'Planning et progression',exact:true}).click();await page.getByRole('button',{name:'Enregistrer le planning',exact:true}).click();await expect(page.getByText('Choisissez une date de fin',{exact:true})).toBeVisible();assert.equal(planningPosts,0);await page.getByRole('button',{name:'Fin d’écriture : aucune date choisie',exact:true}).click();await page.getByRole('button',{name:/28 décembre 2026/}).click();await expect(page.getByRole('button',{name:'Enregistrer le planning',exact:true})).toBeEnabled();await page.getByRole('button',{name:'Enregistrer le planning',exact:true}).click();await expect(page.getByText(/Planning enregistré, applicable/)).toBeVisible();assert.equal(planningPosts,1);
+   await page.getByRole('tab',{name:'Planning et progression',exact:true}).click();await page.getByRole('button',{name:'Enregistrer le planning',exact:true}).click();await expect(page.getByText('Choisissez une date de fin',{exact:true})).toBeVisible();assert.equal(planningPosts,0);await page.getByRole('button',{name:'Fin d’écriture : aucune date choisie',exact:true}).click();await page.locator('[data-slot="popover-content"][data-state="open"]').getByRole('button',{name:/28 décembre 2026/}).click();await expect(page.getByRole('button',{name:'Enregistrer le planning',exact:true})).toBeEnabled();await page.getByRole('button',{name:'Enregistrer le planning',exact:true}).click();await expect(page.getByText(/Planning enregistré, applicable/)).toBeVisible();assert.equal(planningPosts,1);
+  }
+  if(scenario==='profile-storage-failure'){
+   await page.getByRole('tab',{name:'Fiche du livre',exact:true}).click();
+   const subject=page.getByLabel('Sujet du livre',{exact:true});
+   await expect(subject).toHaveValue('Sujet confirmé');
+   await page.evaluate(()=>{Storage.prototype.setItem=()=>{throw new DOMException('Quota full','QuotaExceededError');};});
+   await subject.fill('Brouillon uniquement en mémoire');
+   await expect(page.getByText('Copie locale indisponible. Exportez votre saisie avant de quitter.',{exact:true})).toBeVisible();
+   await page.getByRole('tab',{name:'Écrire',exact:true}).click();
+   await page.getByRole('tab',{name:'Fiche du livre',exact:true}).click();
+   await expect(subject).toHaveValue('Brouillon uniquement en mémoire');
+   await page.getByRole('button',{name:'Comparer la version serveur',exact:true}).click();
+   await expect(page.getByRole('heading',{name:'Version serveur à comparer'})).toBeVisible();
+   await expect(subject).toHaveValue('Brouillon uniquement en mémoire');
+  }
+  if(scenario==='planning-start-error'||scenario==='planning-both-errors'){
+   await page.getByRole('tab',{name:'Planning et progression',exact:true}).click();
+   const start=page.getByRole('button',{name:/^Début d’écriture :/});
+   const end=page.getByRole('button',{name:/^Fin d’écriture :/});
+   if(scenario==='planning-start-error'){
+    await end.click();await page.locator('[data-slot="popover-content"][data-state="open"]').getByRole('button',{name:/28 décembre 2026/}).click();
+   }
+   await start.click();await page.locator('[data-slot="popover-content"][data-state="open"]').getByRole('button',{name:'Effacer la date',exact:true}).click();
+   await page.getByRole('button',{name:'Enregistrer le planning',exact:true}).click();
+   await expect(start).toHaveAttribute('aria-invalid','true');
+   await expect(start).toHaveAccessibleDescription('Choisissez une date de début');
+   await expect(end).toHaveAttribute('aria-invalid',scenario==='planning-both-errors'?'true':'false');
+   if(scenario==='planning-both-errors')await expect(end).toHaveAccessibleDescription('Choisissez une date de fin');
+   else await expect(end).not.toHaveAttribute('aria-describedby',/.+/);
+   assert.equal(planningPosts,0);
+   await start.click();await page.locator('[data-slot="popover-content"][data-state="open"]').getByRole('button',{name:/14 décembre 2026/}).click();
+   await expect(start).toHaveAttribute('aria-invalid','false');
+   if(scenario==='planning-both-errors'){
+    await end.click();await page.locator('[data-slot="popover-content"][data-state="open"]').getByRole('button',{name:/28 décembre 2026/}).click();
+   }
+   await page.getByRole('button',{name:'Enregistrer le planning',exact:true}).click();
+   await expect(page.getByText(/Planning enregistré, applicable/)).toBeVisible();
+   assert.equal(planningPosts,1);
   }
   if(scenario==='profile'){
    await page.getByRole('tab',{name:'Fiche du livre',exact:true}).click();await expect(page.getByLabel('Sujet du livre',{exact:true})).toHaveValue('Sujet confirmé');await page.getByLabel('Sujet du livre',{exact:true}).fill('Sujet modifié');await page.getByRole('button',{name:'Enregistrer mon livre',exact:true}).click();await expect(page.getByText('Profil enregistré sur le serveur.',{exact:true})).toBeVisible();assert.equal(profilePosts,1);await page.getByLabel('Objectif personnel en mots',{exact:true}).fill('0');await page.getByRole('button',{name:'Enregistrer mon livre',exact:true}).click();assert.equal(profilePosts,1);
@@ -61,7 +99,7 @@ try { for(const scenario of ['creation','progress','dossier','planning','profile
    await page.getByRole('tab',{name:'Planning et progression',exact:true}).click();await expect(page.getByText(/2 mots \/ objectif personnel 200/)).toBeVisible();await page.getByRole('tab',{name:'Écrire',exact:true}).click();await field.fill('Texte confirmé');await page.getByRole('button',{name:'Enregistrer le texte',exact:true}).click();await expect(page.getByText('Texte enregistré sur le serveur.',{exact:true})).toBeVisible();failProgress=true;await page.getByRole('tab',{name:'Planning et progression',exact:true}).click();await expect(page.getByText(/Progression non actualisée/)).toBeVisible();await expect(page.getByText(/2 mots \/ objectif personnel 200/)).toBeVisible();failProgress=false;await page.getByRole('button',{name:'Actualiser la progression',exact:true}).click();await expect(page.getByText(/69 mots \/ objectif personnel 200/)).toBeVisible();
   }
   if(scenario==='planning-refusal'){
-   await page.getByRole('tab',{name:'Planning et progression',exact:true}).click();await page.getByRole('button',{name:'Fin d’écriture : aucune date choisie',exact:true}).click();await page.getByRole('button',{name:/28 décembre 2026/}).click();await page.getByRole('button',{name:'Enregistrer le planning',exact:true}).click();await expect(page.getByText(/Planning refusé/)).toBeVisible();await page.getByRole('button',{name:'Enregistrer le planning',exact:true}).click();await expect(page.getByText(/Planning enregistré, applicable/)).toBeVisible();assert.equal(planningPosts,2);
+   await page.getByRole('tab',{name:'Planning et progression',exact:true}).click();await page.getByRole('button',{name:'Fin d’écriture : aucune date choisie',exact:true}).click();await page.locator('[data-slot="popover-content"][data-state="open"]').getByRole('button',{name:/28 décembre 2026/}).click();await page.getByRole('button',{name:'Enregistrer le planning',exact:true}).click();await expect(page.getByText(/Planning refusé/)).toBeVisible();await page.getByRole('button',{name:'Enregistrer le planning',exact:true}).click();await expect(page.getByText(/Planning enregistré, applicable/)).toBeVisible();assert.equal(planningPosts,2);
   }
   if(scenario==='review-refresh'||scenario==='create-from-review'){
    await page.getByRole('button',{name:'Relire',exact:true}).click();await page.getByRole('button',{name:'Ouvrir ou actualiser la revue',exact:true}).click();await expect(page.getByLabel('Texte examiné — sélectionnez un passage',{exact:true})).toHaveValue('ancien texte');
