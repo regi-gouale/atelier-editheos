@@ -77,7 +77,7 @@ export default function ProjectProfileForm({ userId, spaceId, active=false }: { 
     event.preventDefault();
     if (lock.current || draft.revision === null) return;
     const parsed = profileSchema.safeParse(draft.profile);
-    if (draft.profile.targetWords !== null && draft.profile.targetWords <= 0) { setMessage('Choisissez un objectif entier positif, ou laissez le champ vide.'); return; }
+    if (!draft.mutationId && draft.profile.targetWords !== null && draft.profile.targetWords <= 0) { setMessage('Choisissez un objectif entier positif, ou laissez le champ vide.'); return; }
     if (!parsed.success) { setMessage('Valeur invalide ou limite technique dépassée. Votre saisie est conservée ; exportez-la si nécessaire.'); return; }
     lock.current = true; setBusy(true); setCurrent(null);
     const next = { ...draft, mutationId: draft.mutationId ?? crypto.randomUUID() };
