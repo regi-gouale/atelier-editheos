@@ -135,3 +135,65 @@ input,textarea { caret-color:#315a40; }
  .account fieldset { margin:16px 0; }
 }
 @media(prefers-reduced-motion:reduce) { .project-card { transition:none; } }
+
+/* IGG-111: the save controls precede the manuscript and never cover its caret. */
+.mobile-pane { display:none!important; }
+.chapter-picker { display:flex; align-items:center; gap:8px; }
+.account .chapter-picker>label { flex:1; min-width:0; margin:0; }
+.account select { width:100%; min-width:0; min-height:44px; padding:8px; border:1px solid #829286; border-radius:8px; background:white; font:16px/24px Arial,sans-serif; }
+.chapter-picker>details { position:relative; margin:0; border:0; }
+.chapter-picker>details[open] { flex:1; }
+.account .chapter-title { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; margin:4px 0; line-height:21px; }
+.account .writing-progress { font-size:14px; padding:8px 0; }
+.account .writing-progress p { margin:0; font-size:14px; line-height:21px; }
+.account .writing-progress .progress-link { font-size:14px; text-decoration:underline; min-height:44px; margin:0; }
+.account .chapter-modes { gap:8px; margin:0; }
+.account .chapter-modes button { font-size:14px; padding:4px 8px; }
+.account .manuscript { max-width:760px; }
+.writing-surface { position:relative; }
+.writing-surface .save-bar { position:sticky; top:0; z-index:1; }
+.account .save-bar { display:flex; gap:8px; align-items:center; justify-content:space-between; margin:0; padding:8px; border-radius:8px 8px 0 0; }
+.account .save-bar p { font-size:14px; line-height:21px; margin:0; }
+.account .save-bar button { flex-shrink:0; margin:0; }
+.account .manuscript-label { display:block; margin:0; }
+.account textarea[data-editor-chapter] { display:block; resize:none; min-height:94px; height:45dvh; padding:12px; scroll-padding:8px; font:23px/36px Georgia,serif; border-radius:0 0 8px 8px; }
+@media(min-width:1280px) {
+ .writing-layout { display:grid; grid-template-columns:minmax(0,760px) 240px; gap:24px; }
+ .writing-progress { grid-column:2; grid-row:1; }
+ .writing-layout>.chapter-heading { grid-column:1; grid-row:1; }
+ .writing-layout>.chapter-manuscript { grid-column:1; grid-row:2; }
+ .writing-layout>details,.writing-layout>div:not(.chapter-heading):not(.chapter-manuscript) { grid-column:1; }
+ .writing-layout>.writing-progress { grid-row:1 / span 2; }
+}
+@media(max-width:1023px) {
+ .mobile-pane { display:block!important; }
+ .project-tabs { display:none!important; }
+ .workspace-content { padding:8px 16px 32px; }
+ .project-workspace>.section-heading { margin:0; }
+ .project-workspace>.section-heading h2 { display:none; }
+ .project-workspace>.section-heading button { margin:0; }
+ .account .mobile-pane { margin:0 0 8px; font-size:14px; line-height:21px; }
+ .account .chapter-picker label { font-size:0; gap:0; }
+ .account .chapter-picker select { font-size:16px; }
+ .account ol>li { margin:0; }
+ .account .writing-progress { padding:4px 0; }
+ .account .writing-progress .progress-link { min-height:24px; line-height:24px; }
+ .account textarea[data-editor-chapter] { font:19px/31px Georgia,serif; }
+ .account .save-bar { padding:4px 8px; }
+ .account .save-bar p { font-size:14px; }
+ .account .save-bar button { font-size:14px; padding:4px 8px; }
+}
+.chapter-heading { display:flex; align-items:center; gap:8px; }
+.chapter-heading .chapter-title { flex:1; min-width:0; }
+.chapter-heading .chapter-modes { flex:0 1 52%; }
+@media(max-width:1023px) {
+ .project-workspace>.section-heading { display:none; }
+ .account .mobile-pane { line-height:0; }
+ .account .chapter-title { font-size:14px; }
+}
+[data-sidebar=trigger] { min-width:44px; min-height:44px; }
+.chapter-picker>details>summary { min-width:44px; min-height:44px; }
+@media(max-width:1023px) {
+ .account .mobile-pane { margin-bottom:0; }
+ .account .writing-progress .progress-link { min-height:44px; }
+}

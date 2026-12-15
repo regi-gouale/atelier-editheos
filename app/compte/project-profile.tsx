@@ -55,7 +55,7 @@ export default function ProjectProfileForm({ userId, spaceId, active=false }: { 
     const next = { ...draft, profile: { ...draft.profile, [name]: value } };
     edited.current = true;
     setDraft(next);
-    try { remember(next); setMessage('Modifications dans cet onglet, non enregistrées sur le serveur.'); }
+    try { remember(next); setMessage('Modifications dans cet onglet, non enregistrées en ligne.'); }
     catch { setMessage('Copie locale indisponible. Exportez votre saisie avant de quitter.'); }
   }
   async function load(compare = false) {
@@ -68,7 +68,7 @@ export default function ProjectProfileForm({ userId, spaceId, active=false }: { 
       const profile = profileSchema.parse(project.profile);
       if (compare) {
         setCurrent({ profile, bookRevision: project.bookRevision });
-        setMessage('Comparez la version serveur à votre saisie avant de choisir.');
+        setMessage('Comparez la version enregistrée à votre saisie avant de choisir.');
       } else if (!edited.current) {
         setDraft({ profile, revision: project.bookRevision, mutationId: null });
         setMessage('Profil chargé. Tous les champs peuvent rester vides dans ce brouillon.');
@@ -91,7 +91,7 @@ export default function ProjectProfileForm({ userId, spaceId, active=false }: { 
       if (!response.ok) {
         if ([400, 409, 412, 413].includes(response.status)) {
           remember({ ...next, revision: null, mutationId: null });
-          setMessage(response.status === 412 ? 'Le projet a changé. Votre saisie est conservée. Comparez les versions.' : 'Enregistrement refusé. Votre saisie est conservée. Vérifiez les valeurs et comparez la version serveur.');
+          setMessage(response.status === 412 ? 'Le projet a changé. Votre saisie est conservée. Comparez les versions.' : 'Enregistrement refusé. Votre saisie est conservée. Vérifiez les valeurs et comparez la version enregistrée.');
         } else setMessage(response.status === 401 ? 'Session expirée. Reconnectez-vous pour reprendre.' : 'Enregistrement non confirmé. Reprenez la même demande.');
         return;
       }
@@ -100,7 +100,7 @@ export default function ProjectProfileForm({ userId, spaceId, active=false }: { 
       sessionStorage.removeItem(key);
       edited.current = false;
       setDraft({ profile: next.profile, revision: receipt.bookRevision, mutationId: null });
-      setMessage('Profil enregistré sur le serveur.');
+      setMessage('Fiche du livre enregistrée en ligne.');
     } catch { setMessage('Enregistrement non confirmé. Reprenez la même demande ; votre saisie est conservée.'); }
     finally { lock.current = false; setBusy(false); }
   }
@@ -108,7 +108,7 @@ export default function ProjectProfileForm({ userId, spaceId, active=false }: { 
     if (!current) return;
     try {
       remember({ profile: useServer ? current.profile : draft.profile, revision: current.bookRevision, mutationId: null });
-      setCurrent(null); setMessage('Choix conservé dans cet onglet. Enregistrez pour confirmer sur le serveur.');
+      setCurrent(null); setMessage('Choix conservé dans cet onglet. Enregistrez pour confirmer en ligne.');
     } catch { setMessage('Stockage indisponible. Exportez votre saisie.'); }
   }
   function download() {
@@ -121,8 +121,8 @@ export default function ProjectProfileForm({ userId, spaceId, active=false }: { 
         {name === 'genreCode' ? <Choice label={label} value={draft.profile.genreCode} onChange={value=>edit(name,value)} options={genres} disabled={busy||!!draft.mutationId}/> : <textarea aria-label={label} aria-describedby={name === 'subject' || name === 'targetReader' ? `${spaceId}-${name}-count` : undefined} rows={name === 'subject' || name === 'targetReader' ? 5 : 2} value={draft.profile[name]} onChange={event => edit(name, event.target.value)} />}
         {(name === 'subject' || name === 'targetReader') && <span id={`${spaceId}-${name}-count`}>{words(draft.profile[name])} / {name === 'subject' ? 2000 : 1000} mots — repère de candidature ; dépassement conservé dans le brouillon.</span>}
       </label>;
-  if (!open) return <Button variant="outline" type="button" onClick={() => load()}>Mon livre</Button>;
-  return <form className="project-profile" onSubmit={save} aria-label="Mon livre">
+  if (!open) return <Button variant="outline" type="button" onClick={() => load()}>Fiche du livre</Button>;
+  return <form className="project-profile" onSubmit={save} aria-label="Fiche du livre">
     <h3>Fiche du livre</h3>
     <p>Décrivez votre livre à votre rythme. Enregistrez pour retrouver votre fiche en ligne.</p>
     <fieldset disabled={busy || !!draft.mutationId}>
@@ -138,16 +138,16 @@ export default function ProjectProfileForm({ userId, spaceId, active=false }: { 
       </details>
     </fieldset>
     <p role="status">{message}</p>
-    <Button variant="outline" type="submit" disabled={busy || draft.revision === null}>{draft.mutationId ? 'Reprendre le profil' : 'Enregistrer mon livre'}</Button>
+    <Button variant="outline" type="submit" disabled={busy || draft.revision === null}>{draft.mutationId ? 'Reprendre le profil' : 'Enregistrer la fiche du livre'}</Button>
     <Button variant="outline" type="button" onClick={download}>Exporter ma saisie</Button>
-    {!draft.mutationId && <Button variant="outline" type="button" disabled={busy} onClick={() => load(true)}>Comparer la version serveur</Button>}
+    {!draft.mutationId && <Button variant="outline" type="button" disabled={busy} onClick={() => load(true)}>Voir la version enregistrée</Button>}
     {current && <div>
-      <h4>Version serveur à comparer</h4>
+      <h4>Version enregistrée à comparer</h4>
       <dl>{fields.map(([name, label]) => <div key={name}><dt>{label}</dt><dd>{current.profile[name] || 'Non renseigné'}</dd></div>)}</dl>
       <p>Version du genre : {current.profile.genreVersion || 'non définie'} · Ancien genre : {current.profile.legacyGenre || 'aucun'}</p>
       <p>Objectif : {current.profile.targetWords ?? 'non défini'} mots · Pages : {current.profile.desiredPages ?? 'non définies'} · Date : {current.profile.targetDate || 'non définie'}</p>
       <Button variant="outline" type="button" onClick={() => choose(false)}>Conserver ma saisie sur cette version</Button>
-      <Button variant="outline" type="button" onClick={() => choose(true)}>Utiliser le profil serveur</Button>
+      <Button variant="outline" type="button" onClick={() => choose(true)}>Utiliser la fiche enregistrée</Button>
     </div>}
   </form>;
 }

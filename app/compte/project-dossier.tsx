@@ -37,7 +37,7 @@ export default function ProjectDossier({ userId, spaceId, active=false }: { user
     }catch{setMessage('Enregistrement non confirmé. Reprenez la même demande.');}finally{lock.current=false;setBusy(false);}
   }
   function download(){const blob=new Blob([JSON.stringify({answers,reader,subject,revision,pending,history},null,2)],{type:'application/json'});const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='candidature-copie-locale.json';a.click();URL.revokeObjectURL(u);}
-  const navigation=<Button variant="outline" type="button" disabled={busy||!!pending||revision===null} onClick={()=>send('draft',true)}>Continuer vers Mon livre</Button>;
+  const navigation=<Button variant="outline" type="button" disabled={busy||!!pending||revision===null} onClick={()=>send('draft',true)}>Continuer vers Fiche du livre</Button>;
   if(!open)return <Button variant="outline" type="button" onClick={load}>Ma candidature et mon plan</Button>;
   return <section aria-label="Dossier du livre"><p role="status">{message}</p><Button variant="outline" type="button" disabled={busy||!!pending} onClick={load}>Charger le dossier</Button>
     {comparison&&<aside aria-label="Comparer la candidature"><h4>Réponses enregistrées sur le serveur</h4>{Object.entries(applicationFields).map(([field,label])=><p key={field}>{label} : {comparison.draft[field as keyof Application]||'Non renseigné'}</p>)}<Button variant="outline" type="button" disabled={busy||!!pending} onClick={()=>{setRevision(comparison.bookRevision);persist(answers,null,comparison.bookRevision);setComparison(null);setMessage('Votre saisie conservée est prête à être enregistrée sur la version comparée.');}}>Conserver mes réponses sur cette version</Button></aside>}
@@ -45,7 +45,7 @@ export default function ProjectDossier({ userId, spaceId, active=false }: { user
     <p>Présentez votre projet à l’équipe éditoriale afin qu’elle puisse mieux le comprendre et vous proposer un accompagnement personnalisé et de qualité.</p>
     <p>Tous les champs doivent être renseignés : veillez à répondre à chaque question avant de soumettre votre candidature.</p>
     <p>Vous pouvez enregistrer vos réponses à tout moment, puis revenir les compléter ultérieurement si nécessaire.</p>
-    {navigation}<p>Sujet : {loaded?(subject||'À compléter dans Mon livre'):'Non chargé'}</p><p>Lecteur cible : {loaded?(reader||'À compléter dans Mon livre'):'Non chargé'}</p>
+    {navigation}<p>Sujet : {loaded?(subject||'À compléter dans Fiche du livre'):'Non chargé'}</p><p>Lecteur cible : {loaded?(reader||'À compléter dans Fiche du livre'):'Non chargé'}</p>
     <fieldset disabled={busy||!!pending}><legend>Réponses de candidature</legend>{Object.entries(applicationFields).map(([field,label])=><label key={field} htmlFor={`${spaceId}-${field}`}>{label}<textarea id={`${spaceId}-${field}`} aria-label={label} value={answers[field as keyof Application]} onChange={e=>edit(field as keyof Application,e.target.value)}/></label>)}</fieldset>
     <Button variant="outline" type="button" disabled={busy||!!pending||revision===null} onClick={()=>send('draft')}>Enregistrer le brouillon de candidature</Button>
     <Button variant="outline" type="button" disabled={busy||!!pending||revision===null||dirty} onClick={()=>send('submit')}>Soumettre ma candidature</Button>
