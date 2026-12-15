@@ -25,12 +25,13 @@ export default function ChapterEditor({ userId, spaceId, chapterId, title, activ
   function update(next: Draft) { latest.current = next; setDraft(next); }
   function remember(next: Draft) {
     update(next); changed.current=true; setDirty(true);
-    try { localStorage.setItem(key, JSON.stringify(next)); setLocal(true); return true; }
+    // Keep this tab's copy before updating the shared fallback: another tab may write later.
+    try { sessionStorage.setItem(key, JSON.stringify(next)); localStorage.setItem(key, JSON.stringify(next)); setLocal(true); return true; }
     catch { setLocal(false); return false; }
   }
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(key) ?? sessionStorage.getItem(key);
+      const saved = sessionStorage.getItem(key) ?? localStorage.getItem(key);
       if (saved) { const restored = recoverySchema.parse(JSON.parse(saved)); setOpen(true); const protectedCopy = remember(restored); setMessage(restored.mutationId ? 'Confirmation de l’enregistrement indisponible. Votre saisie est conservée.' : protectedCopy ? localMessage : storageMessage); }
     } catch { setLocal(false); setMessage(storageMessage); }
   }, [key]);
@@ -112,7 +113,7 @@ export default function ChapterEditor({ userId, spaceId, chapterId, title, activ
       }} /></label>
     </div>
     {!local && dirty && message!==storageMessage && <p role="alert">{storageMessage}</p>}
-    <details hidden={!!current}><summary>Copies et aide à la sauvegarde</summary><p>Le quota découverte de 2 000 mots est partagé entre les chapitres. Seul le texte confirmé est compté dans la progression.</p><div className="action-row">
+    <details hidden={!!current}><summary>Copies et aide à la sauvegarde</summary><p>Le quota découverte de 2 000 mots est partagé entre les chapitres. Seul le texte confirmé est compté dans la progression.</p><p>Chaque onglet conserve sa saisie au rechargement. Avant de fermer des onglets contenant des textes différents, exportez chaque texte.</p><div className="action-row">
       <Button variant="outline" type="button" onClick={download}>Exporter le texte</Button>
       <Button variant="outline" type="button" onClick={async()=>{try{await navigator.clipboard.writeText(latest.current.content);}catch{setMessage('Copie impossible. Sélectionnez le texte ou exportez-le.');}}}>Copier le texte</Button>
       {!draft.mutationId && <Button variant="outline" type="button" disabled={busy} onClick={() => load(true)}>Comparer la version enregistrée</Button>}
