@@ -23,6 +23,8 @@ try {
 
  await pane(page,'Écrire');await page.getByRole('button',{name:'Revenir à l’écriture',exact:true}).click();
  const manuscript=page.getByRole('textbox',{name:'Texte du chapitre',exact:true});
+ await expect(page.getByText('Premier chapitre déclaré écrit — Acquis',{exact:true})).toBeVisible();
+ logs.push('IGG-122 : deux acquis cohérents au retour Écrire, avant toute nouvelle saisie ou sauvegarde.');
  const savedText=text;text+='\nUne carte attend Nina.';await manuscript.fill(text);
  await expect(page.getByText('70 mots enregistrés / objectif 200 mots · 35,0 %',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Voir la version enregistrée',exact:true}).click();await expect(page.getByLabel('Texte examiné — sélectionnez un passage',{exact:true})).toHaveValue(savedText);
@@ -36,6 +38,7 @@ try {
  const authorUrl=page.url();
  const signOut=await page.request.post(base+'/api/auth/sign-out',{headers:{Origin:base},data:{}});assert.equal(signOut.status(),200);await page.reload();await page.getByLabel('Adresse e-mail').fill(email);await page.getByLabel('Mot de passe',{exact:true}).fill(password);await page.getByRole('button',{name:'Ouvrir ma session',exact:true}).click();await expect(page.getByText('✓ Premier texte enregistré',{exact:true})).toBeVisible();await expect(page.getByText('✓ Premier chapitre déclaré écrit',{exact:true})).toBeVisible();await expect(page.getByText(/74 mots \/ objectif personnel 200/)).toBeVisible();
  await pane(page,'Écrire');await page.getByRole('combobox',{name:'Chapitre',exact:true}).selectOption({label:'2. La traversée'});await expect(page.getByRole('textbox',{name:'Texte du chapitre',exact:true})).toHaveValue(text);await expect(page.getByText('74 mots enregistrés / objectif 200 mots · 37,0 %',{exact:true})).toBeVisible();logs.push('UX06/07: déconnexion puis connexion réelles ; total 74, deux acquis et chaîne exacte retrouvés.');
+await expect(page.getByText('Premier chapitre déclaré écrit — Acquis',{exact:true})).toBeVisible();
 await page.goto(base+'/editeur');await expect(page.getByText('Aucune affectation éditoriale active.',{exact:true})).toBeVisible();logs.push('C14 partiel : compte auteur sans affectation éditeur refusé.');
  await writeFile(`${output}/journal.json`,JSON.stringify({base,authorUrl,email,logs,at:new Date().toISOString(),method:'Chromium, APIs réelles locales, données fictives ; pas un test production ni physique.'},null,2));console.log(logs.join('\n'));
 } finally {await browser.close();}
