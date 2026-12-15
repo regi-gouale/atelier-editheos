@@ -30,7 +30,7 @@ export default function Chapters({ userId, spaceId, active = true, onProgress }:
   const [created,setCreated]=useState<string|null>(null);
   const [progressVersion,setProgressVersion]=useState(0);
   useEffect(()=>{if(creating)titleField.current?.focus();},[creating]);
-  function returnToWriting(){setReviewing(false);requestAnimationFrame(()=>document.querySelector<HTMLTextAreaElement>(`textarea[data-editor-chapter="${selected}"]`)?.focus({preventScroll:true}));}
+  function returnToWriting(){setReviewing(false);requestAnimationFrame(()=>document.querySelector<HTMLElement>(`[data-editor-chapter="${selected}"]`)?.focus({preventScroll:true}));}
   async function saved(){setProgressVersion(v=>v+1);await refresh();}
   useEffect(() => {
     try { const saved = sessionStorage.getItem(key); if (saved) { setDraft(recovery.parse(JSON.parse(saved))); setOpen(true); setMessage('Plan récupéré. Actualisez la liste ou reprenez la création.'); } }

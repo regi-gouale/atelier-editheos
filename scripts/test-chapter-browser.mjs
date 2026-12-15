@@ -1,3 +1,4 @@
+import {expectEditorText,fillEditor} from './editor-test-utils.mjs';
 import { chromium } from 'playwright';
 import { expect } from '@playwright/test';
 import assert from 'node:assert/strict';
@@ -41,7 +42,7 @@ try {
     await page.getByRole('button', { name: 'Écrire : Départ', exact: true }).click();
     const editor = page.getByRole('form', { name: 'Texte : Départ', exact: true });
     await editor.getByRole('status').filter({ hasText: 'Texte chargé' }).waitFor();
-    await editor.getByLabel('Texte du chapitre').fill('Un texte fictif sauvegardé.');
+    await fillEditor(editor.getByLabel('Texte du chapitre'),'Un texte fictif sauvegardé.');
     let save;
     await page.route('**/api/v1/projects/*/chapters/*', async route => {
       if (route.request().method() !== 'POST') return route.continue();
@@ -59,18 +60,18 @@ try {
     assert.equal((await (await context.request.get(save.url)).json()).content, save.body.content);
     const server = await (await context.request.get(save.url)).json();
     assert.equal((await context.request.post(save.url, { headers: { Origin: base }, data: { mutationId: crypto.randomUUID(), expectedRevision: server.revision, content: 'Texte concurrent fictif.' } })).status(), 200);
-    await editor.getByLabel('Texte du chapitre').fill('Ma version fictive.');
+    await fillEditor(editor.getByLabel('Texte du chapitre'),'Ma version fictive.');
     await editor.getByRole('button', { name: 'Enregistrer le texte', exact: true }).click();
     await editor.getByRole('status').filter({ hasText: 'version périmée' }).waitFor();
     await editor.getByRole('button', { name: 'Comparer le texte serveur', exact: true }).click();
     await expect(editor.getByText('Texte concurrent fictif.', { exact: true })).toBeVisible();
-    await expect(editor.getByLabel('Texte du chapitre')).toHaveValue('Ma version fictive.');
+    await expectEditorText(editor.getByLabel('Texte du chapitre'),'Ma version fictive.');
     await editor.getByRole('button', { name: 'Conserver mon texte sur cette version', exact: true }).click();
     const oversized = Array(2001).fill('fictif').join(' ');
-    await editor.getByLabel('Texte du chapitre').fill(oversized);
+    await fillEditor(editor.getByLabel('Texte du chapitre'),oversized);
     await editor.getByRole('button', { name: 'Enregistrer le texte', exact: true }).click();
     await editor.getByRole('status').filter({ hasText: 'Quota du manuscrit dépassé' }).waitFor();
-    await expect(editor.getByLabel('Texte du chapitre')).toHaveValue(oversized);
+    await expectEditorText(editor.getByLabel('Texte du chapitre'),oversized);
     assert.equal((await (await context.request.get(save.url)).json()).content, 'Texte concurrent fictif.');
     await page.getByRole('button', { name: 'Modifier le plan', exact: true }).click();
     const plan = page.getByRole('form', { name: 'Modifier le plan', exact: true });

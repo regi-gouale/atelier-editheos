@@ -11,8 +11,8 @@ const persistence = mkdtempSync(join(tmpdir(), 'atelier-d1-'));
 let platform: Awaited<ReturnType<typeof getPlatformProxy<{ DB: any }>>>;
 let db: any;
 let store: ManuscriptStore;
-const migrations = readFileSync('migrations/0001_manuscript.sql', 'utf8')
-  .replace(/^\s*--.*$/gm, '').match(/CREATE TRIGGER[\s\S]*?\nEND;|(?:PRAGMA|CREATE TABLE)[\s\S]*?;/g)!;
+const migrations = (readFileSync('migrations/0001_manuscript.sql', 'utf8')+'\n'+readFileSync('migrations/0015_rich_document.sql','utf8'))
+  .replace(/^\s*--.*$/gm, '').match(/CREATE TRIGGER[\s\S]*?\nEND;|(?:PRAGMA|CREATE TABLE|ALTER TABLE|DROP TRIGGER)[\s\S]*?;/g)!;
 async function open() {
   platform = await getPlatformProxy<{ DB: any }>({ configPath: 'wrangler.jsonc',
     persist: { path: persistence } });
@@ -43,6 +43,31 @@ beforeAll(async () => {
 afterAll(async () => { await platform?.dispose(); rmSync(persistence, { recursive: true, force: true }); });
 
 describe('D1 local transactional manuscript persistence', () => {
+  it('persists rich structure atomically and rejects a different format under the same key', async () => {
+    const {space, chapter} = await seed();
+    const richDocument = {version:1, doc:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Bonjour',marks:[{type:'bold'}]}]}]}};
+    const c = {...command(chapter, 'Bonjour'), richDocument};
+    const receipt = await store.save(space, 'alice', c);
+    expect(await store.chapter(space, 'alice', chapter)).toMatchObject({content:'Bonjour',richDocument,revision:1,wordCount:1});
+    expect(await store.save(space, 'alice', c)).toEqual(receipt);
+    await expect(store.save(space,'bob',command(chapter,'probe',1))).rejects.toMatchObject({status:404});
+    await expect(store.save(space, 'alice', {...c,richDocument:{...richDocument,doc:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Bonjour'}]}]}}})).rejects.toMatchObject({status:409});
+  });
+  it('keeps legacy text and old receipts, rejects plain overwrites and checks canonical text', async()=>{
+    const {space,chapter}=await seed();const legacy=command(chapter,'  Été 🌍\r\n\n# Titre\t  ');
+    const oldReceipt=await store.save(space,'alice',legacy);
+    const richDocument={version:1,doc:{type:'doc',content:[{type:'paragraph',content:[{type:'text',text:legacy.content,marks:[{type:'bold'}]}]}]}};
+    await store.save(space,'alice',{...command(chapter,legacy.content,1),richDocument});
+    expect(await store.save(space,'alice',legacy)).toEqual(oldReceipt);
+    await expect(store.save(space,'alice',command(chapter,'perte',2))).rejects.toMatchObject({status:409});
+    await expect(store.save(space,'alice',{...command(chapter,'faux compteur',2),richDocument})).rejects.toMatchObject({status:400});
+    const history=await db.prepare('SELECT content,rich_document FROM chapter_revisions WHERE space_id=? ORDER BY revision').bind(space).all();
+    expect(history.results.map((r:any)=>r.content)).toEqual([legacy.content,legacy.content]);
+    expect(history.results[0].rich_document).toBeNull();
+    expect(JSON.parse(history.results[1].rich_document)).toEqual(richDocument);
+    const events=await db.prepare('SELECT qualifies_activity FROM manuscript_events WHERE space_id=? ORDER BY rowid').bind(space).all();
+    expect(events.results.map((r:any)=>r.qualifies_activity)).toEqual([1,0]);
+  });
   it('saves text, revision, receipt, activity and outbox once after lost response', async () => {
     const { space, chapter } = await seed(); const c = command(chapter);
     const first = await store.save(space, 'alice', c);

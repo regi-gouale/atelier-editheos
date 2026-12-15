@@ -1,3 +1,4 @@
+import {expectEditorText,fillEditor} from './editor-test-utils.mjs';
 import {chromium,expect} from '@playwright/test';
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
@@ -35,9 +36,9 @@ try { for(const scenario of ['creation','progress','dossier','planning','profile
  const page=await context.newPage();page.setDefaultTimeout(5000);page.on('dialog',d=>d.accept());
  try {
   await page.goto(base+'/compte?project=book&pane=chapters');
-  const field=page.getByRole('textbox',{name:'Texte du chapitre',exact:true});await expect(field).toHaveValue(content);
+  const field=page.getByRole('textbox',{name:'Texte du chapitre',exact:true});await expectEditorText(field,content);
   if(scenario==='creation'||scenario==='progress'){
-   await field.fill('Texte confirmé après modification');await page.getByRole('button',{name:'Enregistrer',exact:true}).click();await expect(page.getByText('Enregistré en ligne',{exact:true})).toBeVisible();
+   await fillEditor(field,'Texte confirmé après modification');await page.getByRole('button',{name:'Enregistrer',exact:true}).click();await expect(page.getByText('Enregistré en ligne',{exact:true})).toBeVisible();
   }
   if(scenario==='creation'){
    await addChapter(page);await page.getByLabel('Titre du chapitre',{exact:true}).fill('Deuxième');await page.getByRole('button',{name:'Créer le chapitre',exact:true}).click();await expect(page.getByRole('form',{name:'Texte : Deuxième'})).toBeVisible();assert.equal(creates,1);
@@ -93,13 +94,13 @@ try { for(const scenario of ['creation','progress','dossier','planning','profile
    await pane(page,'Fiche du livre');await expect(page.getByLabel('Sujet du livre',{exact:true})).toHaveValue('Sujet confirmé');await page.getByLabel('Sujet du livre',{exact:true}).fill('Sujet modifié');await page.getByRole('button',{name:'Enregistrer la fiche du livre',exact:true}).click();await expect(page.getByText('Fiche du livre enregistrée en ligne.',{exact:true})).toBeVisible();assert.equal(profilePosts,1);await page.getByLabel('Objectif personnel en mots',{exact:true}).fill('0');await page.getByRole('button',{name:'Enregistrer la fiche du livre',exact:true}).click();assert.equal(profilePosts,1);
   }
   if(scenario==='review'){
-   await field.fill('Brouillon préservé');await page.getByRole('button',{name:'Voir la version enregistrée',exact:true}).click();await expect(field).not.toBeVisible();await page.getByRole('button',{name:'Ouvrir ou actualiser la revue',exact:true}).click();await expect(page.getByLabel('Texte examiné — sélectionnez un passage',{exact:true})).toHaveValue('ancien texte');await page.getByRole('button',{name:'Revenir à l’écriture',exact:true}).click();await expect(field).toHaveValue('Brouillon préservé');
+   await fillEditor(field,'Brouillon préservé');await page.getByRole('button',{name:'Voir la version enregistrée',exact:true}).click();await expect(field).not.toBeVisible();await page.getByRole('button',{name:'Ouvrir ou actualiser la revue',exact:true}).click();await expect(page.getByLabel('Texte examiné — sélectionnez un passage',{exact:true})).toHaveValue('ancien texte');await page.getByRole('button',{name:'Revenir à l’écriture',exact:true}).click();await expectEditorText(field,'Brouillon préservé');
   }
   if(scenario==='creation-conflict'){
    await addChapter(page);await page.getByLabel('Titre du chapitre',{exact:true}).fill('Deuxième');bookRevision++;await page.getByRole('button',{name:'Créer le chapitre',exact:true}).click();await expect(page.getByRole('status').filter({hasText:'Création refusée'})).toBeVisible();await page.getByRole('button',{name:'Recharger la version du livre',exact:true}).click();await expect(page.getByLabel('Titre du chapitre',{exact:true})).toHaveValue('Deuxième');await page.getByRole('button',{name:'Créer le chapitre',exact:true}).click();await expect(page.getByRole('form',{name:'Texte : Deuxième'})).toBeVisible();assert.equal(creates,1);
   }
   if(scenario==='progress-unavailable'){
-   await pane(page,'Planning et progression');await expect(page.getByText(/2 mots \/ objectif personnel 200/)).toBeVisible();await pane(page,'Écrire');await field.fill('Texte confirmé');await page.getByRole('button',{name:'Enregistrer',exact:true}).click();await expect(page.getByText('Enregistré en ligne',{exact:true})).toBeVisible();failProgress=true;await pane(page,'Planning et progression');await expect(page.getByText(/Progression non actualisée/)).toBeVisible();await expect(page.getByText(/2 mots \/ objectif personnel 200/)).toBeVisible();failProgress=false;await page.getByRole('button',{name:'Actualiser la progression',exact:true}).click();await expect(page.getByText(/69 mots \/ objectif personnel 200/)).toBeVisible();
+   await pane(page,'Planning et progression');await expect(page.getByText(/2 mots \/ objectif personnel 200/)).toBeVisible();await pane(page,'Écrire');await fillEditor(field,'Texte confirmé');await page.getByRole('button',{name:'Enregistrer',exact:true}).click();await expect(page.getByText('Enregistré en ligne',{exact:true})).toBeVisible();failProgress=true;await pane(page,'Planning et progression');await expect(page.getByRole('tabpanel',{name:'Planning et progression'}).getByText(/Progression non actualisée/)).toBeVisible();await expect(page.getByText(/2 mots \/ objectif personnel 200/)).toBeVisible();failProgress=false;await page.getByRole('button',{name:'Actualiser la progression',exact:true}).click();await expect(page.getByText(/69 mots \/ objectif personnel 200/)).toBeVisible();
   }
   if(scenario==='planning-refusal'){
    await pane(page,'Planning et progression');await page.getByRole('button',{name:'Fin d’écriture : aucune date choisie',exact:true}).click();await page.locator('[data-slot="popover-content"][data-state="open"]').getByRole('button',{name:/28 décembre 2026/}).click();await page.getByRole('button',{name:'Enregistrer le planning',exact:true}).click();await expect(page.getByText(/Planning refusé/)).toBeVisible();await page.getByRole('button',{name:'Enregistrer le planning',exact:true}).click();await expect(page.getByText(/Planning enregistré, applicable/)).toBeVisible();assert.equal(planningPosts,2);
@@ -107,7 +108,7 @@ try { for(const scenario of ['creation','progress','dossier','planning','profile
   if(scenario==='review-refresh'||scenario==='create-from-review'){
    await page.getByRole('button',{name:'Voir la version enregistrée',exact:true}).click();await page.getByRole('button',{name:'Ouvrir ou actualiser la revue',exact:true}).click();await expect(page.getByLabel('Texte examiné — sélectionnez un passage',{exact:true})).toHaveValue('ancien texte');
    if(scenario==='review-refresh'){
-    await page.getByRole('button',{name:'Revenir à l’écriture',exact:true}).click();await field.fill('Révision suivante');await page.getByRole('button',{name:'Enregistrer',exact:true}).click();await expect(page.getByText('Enregistré en ligne',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Voir la version enregistrée',exact:true}).click();await expect(page.getByLabel('Texte examiné — sélectionnez un passage',{exact:true})).toHaveValue('Révision suivante');
+    await page.getByRole('button',{name:'Revenir à l’écriture',exact:true}).click();await fillEditor(field,'Révision suivante');await page.getByRole('button',{name:'Enregistrer',exact:true}).click();await expect(page.getByText('Enregistré en ligne',{exact:true})).toBeVisible();await page.getByRole('button',{name:'Voir la version enregistrée',exact:true}).click();await expect(page.getByLabel('Texte examiné — sélectionnez un passage',{exact:true})).toHaveValue('Révision suivante');
    }else{
     await addChapter(page);await page.getByLabel('Titre du chapitre',{exact:true}).fill('Deuxième');await page.getByRole('button',{name:'Créer le chapitre',exact:true}).click();await expect(page.getByRole('form',{name:'Texte : Deuxième'})).toBeVisible();
    }

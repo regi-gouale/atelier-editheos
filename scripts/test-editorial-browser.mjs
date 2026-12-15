@@ -1,3 +1,4 @@
+import {expectEditorText,fillEditor} from './editor-test-utils.mjs';
 import {chromium,request} from 'playwright';
 import {expect} from '@playwright/test';
 import {mkdirSync} from 'node:fs';
@@ -22,10 +23,10 @@ try{for(const width of (process.env.TEST_WIDTH?[Number(process.env.TEST_WIDTH)]:
  await pa.goto(base+'/compte');await pa.getByRole('button',{name:'Mes chapitres',exact:true}).click();const ar=pa.getByRole('region',{name:`Revue du chapitre ${chapter.chapterId}`,exact:true});await ar.getByRole('button',{name:'Ouvrir ou actualiser la revue',exact:true}).click();await ar.getByRole('heading',{name:'En cours',exact:true}).waitFor();
  const act=async(region,name)=>{await region.getByRole('button',{name,exact:true}).click();await region.getByRole('status').filter({hasText:'Action enregistrée.'}).waitFor();};
  await act(ar,'Passer à « Écrit »');await act(ar,'Passer à « À relire par l’auteur »');await pa.getByRole('button',{name:'Écrire : Chapitre de revue',exact:true}).click();
- const manuscript=pa.getByRole('textbox',{name:'Texte du chapitre',exact:true});await expect(manuscript).toHaveValue('Texte 🌍 à examiner.');await manuscript.fill('Brouillon local différent');
+ const manuscript=pa.getByRole('textbox',{name:'Texte du chapitre',exact:true});await expectEditorText(manuscript,'Texte 🌍 à examiner.');await fillEditor(manuscript,'Brouillon local différent');
  await ar.getByRole('button',{name:'Soumettre à l’éditeur',exact:true}).click();await expect(ar.getByRole('status')).toContainText('Enregistrez le texte et le titre');
  assert.equal((await (await author.get(base+path+'/review')).json()).document.state,'À relire par l’auteur');
- await manuscript.fill('Texte 🌍 à examiner.');await pa.getByRole('button',{name:'Enregistrer le texte',exact:true}).click();await expect(pa.getByRole('status').filter({hasText:'Texte enregistré sur le serveur.'})).toBeVisible();
+ await fillEditor(manuscript,'Texte 🌍 à examiner.');await pa.getByRole('button',{name:'Enregistrer le texte',exact:true}).click();await expect(pa.getByRole('status').filter({hasText:'Texte enregistré sur le serveur.'})).toBeVisible();
  await ar.getByRole('button',{name:'Ouvrir ou actualiser la revue',exact:true}).click();await ar.getByRole('heading',{name:'En cours',exact:true}).waitFor();await act(ar,'Passer à « Écrit »');await act(ar,'Passer à « À relire par l’auteur »');await act(ar,'Soumettre à l’éditeur');
  await pe.goto(base+'/compte');await pe.getByRole('button',{name:'Charger mes affectations',exact:true}).click();const er=pe.getByRole('region',{name:`Revue du chapitre ${chapter.chapterId}`,exact:true});await er.getByRole('button',{name:'Ouvrir ou actualiser la revue',exact:true}).click();await er.getByRole('heading',{name:'À analyser par l’éditeur',exact:true}).waitFor();
  await er.getByLabel('Motif, réponse ou commentaire').fill('Question éditoriale fictive');

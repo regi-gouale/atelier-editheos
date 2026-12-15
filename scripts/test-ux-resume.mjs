@@ -1,3 +1,4 @@
+import {expectEditorText,fillEditor} from './editor-test-utils.mjs';
 import {chromium} from 'playwright';
 import {expect} from '@playwright/test';
 import assert from 'node:assert/strict';
@@ -26,15 +27,15 @@ try{for(const width of [320,390,1280]){
  await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)});});
  let page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  await page.goto(base+'/compte?project=ux-book&pane=chapters');
- const field=()=>page.getByRole('textbox',{name:'Texte du chapitre',exact:true});await expect(field()).toHaveValue(content);await field().fill('Mon brouillon durable');
+ const field=()=>page.getByRole('textbox',{name:'Texte du chapitre',exact:true});await expectEditorText(field(),content);await fillEditor(field(),'Mon brouillon durable');
  await pane(page,'Planning et progression');
  await expect(page.getByRole('button',{name:'Fin d’écriture : 31 janvier 2027'})).toBeVisible();await expect(page.getByLabel('Densité indicative en mots par page')).toHaveValue('300');await expect(page.getByLabel('Lundi',{exact:true})).toBeChecked();await expect(page.getByLabel('Mardi',{exact:true})).not.toBeChecked();
  await page.reload();await expect(page.getByRole('tab',{name:'Planning et progression',includeHidden:true})).toHaveAttribute('data-state','active');
- await pane(page,'Écrire');await expect(field()).toHaveValue('Mon brouillon durable');
+ await pane(page,'Écrire');await expectEditorText(field(),'Mon brouillon durable');
  // A new tab has no sessionStorage; the unsaved manuscript must still be recovered.
- const newPage=await context.newPage();newPage.on('dialog',d=>d.accept());await newPage.goto(base+'/compte?project=ux-book&pane=chapters');await expect(newPage.getByRole('textbox',{name:'Texte du chapitre',exact:true})).toHaveValue('Mon brouillon durable');await page.close();page=newPage;
+ const newPage=await context.newPage();newPage.on('dialog',d=>d.accept());await newPage.goto(base+'/compte?project=ux-book&pane=chapters');await expectEditorText(newPage.getByRole('textbox',{name:'Texte du chapitre',exact:true}),'Mon brouillon durable');await page.close();page=newPage;
  await page.getByRole('button',{name:'Enregistrer',exact:true}).click();await expect(page.getByRole('button',{name:'Reprendre la sauvegarde'})).toBeVisible();await page.getByRole('button',{name:'Reprendre la sauvegarde'}).click();await expect(page.getByText('Enregistré en ligne',{exact:true})).toBeVisible();assert.deepEqual(posts[0],posts[1]);
- conflictSave=true;await field().fill('Mon texte en conflit');await page.getByRole('button',{name:'Enregistrer',exact:true}).click();await expect(page.getByText('Enregistrement refusé ou version périmée.',{exact:false})).toBeVisible();await expect(field()).toHaveValue('Mon texte en conflit');await page.getByRole('button',{name:'Comparer la version enregistrée'}).click();await page.getByRole('button',{name:'Conserver mon texte sur cette version'}).click();await page.getByRole('button',{name:'Enregistrer',exact:true}).click();await expect(page.getByText('Enregistré en ligne',{exact:true})).toBeVisible();
+ conflictSave=true;await fillEditor(field(),'Mon texte en conflit');await page.getByRole('button',{name:'Enregistrer',exact:true}).click();await expect(page.getByText('Enregistrement refusé ou version périmée.',{exact:false})).toBeVisible();await expectEditorText(field(),'Mon texte en conflit');await page.getByRole('button',{name:'Comparer la version enregistrée'}).click();await page.getByRole('button',{name:'Conserver mon texte sur cette version'}).click();await page.getByRole('button',{name:'Enregistrer',exact:true}).click();await expect(page.getByText('Enregistré en ligne',{exact:true})).toBeVisible();
  await addChapter(page);await page.getByRole('form',{name:'Créer un chapitre'}).getByLabel('Titre du chapitre',{exact:true}).fill('La suite');await page.getByRole('button',{name:'Créer le chapitre',exact:true}).click();await expect(page.getByRole('form',{name:'Texte : La suite'})).toBeVisible();
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'author overflow');
  await page.evaluate(()=>window.scrollTo(0,0));if(process.env.TEST_SCREENSHOTS_DIR)await page.screenshot({path:`${process.env.TEST_SCREENSHOTS_DIR}/author-${width}.png`,fullPage:false});

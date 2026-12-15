@@ -185,3 +185,7 @@ La sauvegarde identique crée une nouvelle révision et remet le chapitre en cou
 L’historique affiche l’identifiant stable du compte, la date et la révision du texte,
 y compris pour les changements de titre. Une métadonnée historique absente reste
 explicitement non renseignée, sans reconstitution. Voir `docs/qa-corrections.md`.
+
+## Candidat éditeur riche
+
+Le lot IGG-121 est isolé sur `feat/igg121-rich-editor`, depuis `06d471e8`, sans publication. [Contrat, migration compatible, recette locale et retour arrière](docs/igg121-rich-editor.md). La recette indépendante et la validation de Regi restent nécessaires avant toute production.

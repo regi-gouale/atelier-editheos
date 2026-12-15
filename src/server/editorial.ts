@@ -1,15 +1,16 @@
+import {parseRichDocument} from '../domain/rich-document';
 import { applyReview, freshReview, reviewCommand, ReviewRuleError, type Review } from '../domain/editorial';
 import { ManuscriptError, type ManuscriptDatabase } from './manuscript';
 export class EditorialStore {
  constructor(private db:ManuscriptDatabase){}
  async read(spaceId:string,chapterId:string,actorId:string){
-  const row=await this.db.prepare(`SELECT c.content,(SELECT title FROM chapter_plans p WHERE p.space_id=c.space_id AND p.chapter_id=c.id) AS title,c.revision,COALESCE(r.version,0) AS version,r.document,
+  const row=await this.db.prepare(`SELECT c.content,c.rich_document AS richDocument,(SELECT title FROM chapter_plans p WHERE p.space_id=c.space_id AND p.chapter_id=c.id) AS title,c.revision,COALESCE(r.version,0) AS version,r.document,
    CASE WHEN s.owner_id=? THEN 'author' ELSE 'editor' END AS role
    FROM chapters c JOIN spaces s ON s.id=c.space_id LEFT JOIN chapter_reviews r ON r.space_id=c.space_id AND r.chapter_id=c.id
    WHERE c.space_id=? AND c.id=? AND (s.owner_id=? OR EXISTS(SELECT 1 FROM editorial_assignments a WHERE a.space_id=s.id AND a.editor_id=? AND a.can_decide=1))`)
-   .bind(actorId,spaceId,chapterId,actorId,actorId).first<{title:string;content:string;revision:number;version:number;document:string|null;role:'author'|'editor'}>();
+   .bind(actorId,spaceId,chapterId,actorId,actorId).first<{title:string;content:string;richDocument:string|null;revision:number;version:number;document:string|null;role:'author'|'editor'}>();
   if(!row)throw new ManuscriptError('NOT_FOUND',404);
-  return {...row,document:row.document?JSON.parse(row.document) as Review:freshReview(!!row.content.trim())};
+  return {...row,richDocument:row.richDocument?parseRichDocument(JSON.parse(row.richDocument)):null,document:row.document?JSON.parse(row.document) as Review:freshReview(!!row.content.trim())};
  }
  async mutate(spaceId:string,chapterId:string,actorId:string,raw:unknown){
   const parsed=reviewCommand.safeParse(raw);if(!parsed.success)throw new ManuscriptError('INVALID_COMMAND',400);const c=parsed.data;

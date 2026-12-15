@@ -30,9 +30,9 @@ async function signup(email: string) {
 }
 beforeAll(async () => {
   await open();
-  for (const file of ['0001_manuscript.sql', '0002_auth.sql', '0003_projects.sql', '0004_project_titles.sql', '0005_project_profiles.sql', '0006_chapter_creation.sql', '0007_chapter_plan_updates.sql', '0008_chapter_order.sql', '0009_project_dossiers.sql', '0010_editorial.sql','0011_writing_calendar.sql','0012_editorial_outbox.sql','0013_editorial_reconciliation.sql','0014_editorial_history.sql']) {
+  for (const file of ['0001_manuscript.sql', '0002_auth.sql', '0003_projects.sql', '0004_project_titles.sql', '0005_project_profiles.sql', '0006_chapter_creation.sql', '0007_chapter_plan_updates.sql', '0008_chapter_order.sql', '0009_project_dossiers.sql', '0010_editorial.sql','0011_writing_calendar.sql','0012_editorial_outbox.sql','0013_editorial_reconciliation.sql','0014_editorial_history.sql','0015_rich_document.sql']) {
     const statements = readFileSync('migrations/' + file, 'utf8').replace(/^\s*--.*$/gm, '')
-      .match(/CREATE TRIGGER[\s\S]*?\nEND;|(?:PRAGMA|DROP TRIGGER|CREATE TABLE|CREATE INDEX|CREATE UNIQUE INDEX)[\s\S]*?;/gi)!;
+      .match(/CREATE TRIGGER[\s\S]*?\nEND;|(?:PRAGMA|ALTER TABLE|DROP TRIGGER|CREATE TABLE|CREATE INDEX|CREATE UNIQUE INDEX)[\s\S]*?;/gi)!;
     await env.DB.batch(statements.map(sql => env.DB.prepare(sql)));
   }
   alice = (await signup('project-alice@example.test')).cookie;

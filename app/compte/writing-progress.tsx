@@ -17,6 +17,7 @@ export default function WritingProgress({spaceId,active,version,onProgress}:{spa
   {state==='loading'&&!data&&<p role="status">Chargement de la progression…</p>}
   {state==='failed'&&<><p role="status">{data?'Progression non actualisée':'Progression indisponible'}</p><Button variant="outline" onClick={()=>setRetry(v=>v+1)}>Actualiser le résumé</Button></>}
   {data&&<><p>{data.words} mots enregistrés{data.targetWords?` / objectif ${data.targetWords} mots · ${(100*data.words/data.targetWords).toFixed(1).replace('.',',')} %`:' · Aucun objectif défini'}</p><p>Premier texte enregistré — {data.milestones?.firstTextAt?'Acquis':'À venir'}</p><p>Premier chapitre déclaré écrit — {data.milestones?.firstChapterAt?'Acquis':'À venir'}</p></>}
+  <p className="writing-welcome">Votre livre vous attend. Reprenez à votre rythme.</p>
   <button type="button" className="progress-link" onClick={onProgress}>Voir la progression</button>
  </aside>;
 }
