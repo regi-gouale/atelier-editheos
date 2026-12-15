@@ -77,6 +77,7 @@ export function RichEditor({autoFocus=false,resetKey,content,document:richDocume
  const action=(label:string,fn:()=>void,pressed?:boolean|'mixed',disabled=false)=><Button type="button" variant="outline" tabIndex={-1} aria-label={label} title={label} aria-pressed={pressed} disabled={readOnly||disabled} onMouseDown={e=>e.preventDefault()} onClick={()=>command(fn)}>{label}</Button>;
  return <div className="rich-editor">
  <div ref={toolbar} className="rich-toolbar" role="toolbar" aria-label="Mise en forme du manuscrit" onKeyDown={e=>{
+  if(e.key==='Escape'&&more){e.preventDefault();e.stopPropagation();setMore(false);toolbar.current?.querySelector<HTMLButtonElement>('.rich-more-toggle')?.focus();return;}
   if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
   const items=Array.from(toolbar.current!.querySelectorAll<HTMLButtonElement|HTMLSelectElement>('button:not(:disabled), select:not(:disabled)')).filter(el=>el.getClientRects().length);
   const at=items.indexOf(e.target as HTMLButtonElement);if(at<0)return;e.preventDefault();items[e.key==='Home'?0:e.key==='End'?items.length-1:(at+(e.key==='ArrowRight'?1:-1)+items.length)%items.length]?.focus();
@@ -87,7 +88,7 @@ export function RichEditor({autoFocus=false,resetKey,content,document:richDocume
  <Button type="button" variant="outline" tabIndex={-1} aria-label="Italique" title="Italique (Ctrl/Cmd+I)" aria-pressed={markState('italic')} disabled={readOnly} onMouseDown={e=>e.preventDefault()} onClick={()=>command(()=>editor.chain().toggleItalic().run())}><i>I</i></Button>
  <Button type="button" variant="outline" tabIndex={-1} aria-label="Souligné" title="Souligné (Ctrl/Cmd+U)" aria-pressed={markState('underline')} disabled={readOnly} onMouseDown={e=>e.preventDefault()} onClick={()=>command(()=>editor.chain().toggleUnderline().run())}><u>S</u></Button>
  <Button type="button" variant="outline" className="rich-more-toggle" tabIndex={-1} aria-expanded={more} onClick={()=>setMore(!more)}>Plus</Button>
- <div className={`rich-secondary ${more?'is-open':''}`} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setMore(false);toolbar.current?.querySelector<HTMLButtonElement>('.rich-more-toggle')?.focus();}}}>
+ <div className={`rich-secondary ${more?'is-open':''}`}>
  {action('Liste à puces',()=>editor.chain().toggleBulletList().run(),editor.isActive('bulletList'))}
  {action('Liste numérotée',()=>editor.chain().toggleOrderedList().run(),editor.isActive('orderedList'))}
  {action('Citation',()=>editor.chain().toggleBlockquote().run(),editor.isActive('blockquote'))}
@@ -98,7 +99,7 @@ export function RichEditor({autoFocus=false,resetKey,content,document:richDocume
  </div></div>
  <EditorContent editor={editor} onClick={event=>{const target=event.target as HTMLElement;if(!readOnly&&target.closest('a')){event.preventDefault();const pos=editor.view.posAtCoords({left:event.clientX,top:event.clientY})?.pos;if(pos!==undefined)editor.chain().setTextSelection(pos).extendMarkRange('link').run();openLink();}}}/>
  {error&&!dialog.current?.open&&<p role="alert">{error}</p>}
- <dialog ref={dialog} className="rich-link-dialog" aria-label="Modifier le lien" onCancel={e=>{e.preventDefault();closeLink();}} onKeyDown={e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();applyLink();}}}>
+ <dialog ref={dialog} className="rich-link-dialog" aria-label="Modifier le lien" onCancel={e=>{e.preventDefault();closeLink();}} onKeyDown={e=>{e.stopPropagation();if(e.key==='Enter'&&e.target instanceof HTMLInputElement&&!e.nativeEvent.isComposing){e.preventDefault();applyLink();}}}>
  <h4>Modifier le lien</h4><label>Texte du lien<input value={linkText} onChange={e=>setLinkText(e.target.value)}/></label>
  <label>Adresse du lien<input autoFocus type="text" inputMode="url" value={href} onChange={e=>setHref(e.target.value)}/></label>
  {error&&<p role="alert">{error}</p>}
